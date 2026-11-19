@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>NEO DARTS RUSH // ネオ・ダーツ・ラッシュ VER 3.0.1</title>
+    <title>NEO DARTS RUSH // ネオ・ダーツ・ラッシュ VER 3.1.0</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -285,7 +285,7 @@
 
     <!-- リザルトモーダル -->
     <div id="resultModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 transition-colors duration-1000">
-        <div class="w-full max-w-sm bg-slate-900 rounded-3xl neon-border-cyan p-4 relative flex flex-col max-h-full overflow-y-auto transition-all duration-1000">
+        <div class="w-full max-w-sm bg-slate-900 rounded-3xl neon-border-cyan p-4 relative flex flex-col max-h-[92dvh] overflow-y-auto transition-all duration-1000">
             <button onclick="closeResultModal()" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
             <div class="text-center mt-2">
                 <span id="resultModeBadge" class="inline-block text-[10px] font-orbitron font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">RESULT</span>
@@ -326,6 +326,13 @@
                     <button onclick="copyResultText()" class="py-2 rounded-xl bg-slate-800 text-[10px] font-bold text-cyan-300 active:scale-95 transition-transform"><i class="fa-regular fa-copy"></i> コピー</button>
                     <button onclick="closeResultModal(); resetGame();" class="py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-fuchsia-600 text-[10px] font-bold text-white active:scale-95 transition-transform"><i class="fa-solid fa-play"></i> もう1プレイ</button>
                 </div>
+            </div>
+
+            <!-- リザルト画面用 広告枠 -->
+            <div id="ad-slot-result" class="mt-3 w-full min-h-[60px] flex flex-col items-center justify-center rounded-2xl bg-slate-950/70 border border-slate-800/80 p-1.5 overflow-hidden flex-shrink-0">
+<!-- admax -->
+<script src="https://adm.shinobi.jp/s/5c06a5a6c340306e0fa099a52f97d05f"></script>
+<!-- admax -->
             </div>
         </div>
     </div>
@@ -388,22 +395,56 @@
     <div id="toastNotice" class="fixed bottom-14 left-1/2 -translate-x-1/2 bg-cyan-500 text-slate-950 font-bold text-[11px] px-3.5 py-1.5 rounded-full shadow-lg z-50 hidden transition-all whitespace-nowrap">コピーしました！</div>
 
     <!-- スプラッシュスタート画面（画面全体どこでもタップ・クリック即反応） -->
-    <div id="startScreen" class="fixed inset-0 bg-slate-950 z-[100] flex flex-col items-center justify-center p-4 transition-opacity duration-300 cursor-pointer">
-        <div class="w-20 h-20 mb-6 rounded-3xl bg-gradient-to-br from-cyan-500 to-fuchsia-600 flex items-center justify-center shadow-[0_0_40px_rgba(0,243,255,0.4)]"><i class="fa-solid fa-bullseye text-white text-5xl"></i></div>
+    <div id="startScreen" class="fixed inset-0 bg-slate-950 z-[100] flex flex-col items-center justify-center p-4 transition-opacity duration-300 cursor-pointer overflow-y-auto">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 mb-4 sm:mb-6 rounded-3xl bg-gradient-to-br from-cyan-500 to-fuchsia-600 flex items-center justify-center shadow-[0_0_40px_rgba(0,243,255,0.4)] flex-shrink-0"><i class="fa-solid fa-bullseye text-white text-4xl sm:text-5xl"></i></div>
         <h1 class="font-orbitron font-black text-4xl sm:text-5xl text-center tracking-wider bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400 bg-clip-text text-transparent mb-2 leading-tight">NEO DARTS<br>RUSH</h1>
-        <p class="text-cyan-400 font-orbitron font-bold text-sm mb-10 tracking-widest text-center">VER 3.0.1 // ALL-STAR CYBER EDITION</p>
-        <button id="btnTapToStart" type="button" class="py-4 px-14 rounded-full bg-gradient-to-r from-cyan-600 to-fuchsia-600 text-xl font-bold text-white shadow-[0_0_20px_rgba(255,0,127,0.5)] active:scale-95 transition-transform animate-pulse border border-white/20">TAP TO START</button>
-        <p class="text-slate-400 text-xs mt-8 font-bold"><i class="fa-solid fa-headphones"></i> 音声＆英語ボイスオン推奨</p>
+        <p class="text-cyan-400 font-orbitron font-bold text-sm mb-6 sm:mb-8 tracking-widest text-center">VER 3.1.0 // ALL-STAR CYBER EDITION</p>
+        <button id="btnTapToStart" type="button" onclick="startGameFromSplash(event)" class="py-3.5 sm:py-4 px-12 sm:px-14 rounded-full bg-gradient-to-r from-cyan-600 to-fuchsia-600 text-lg sm:text-xl font-bold text-white shadow-[0_0_20px_rgba(255,0,127,0.5)] active:scale-95 transition-transform animate-pulse border border-white/20 flex-shrink-0">TAP TO START</button>
+        <p class="text-slate-400 text-xs mt-5 sm:mt-6 font-bold"><i class="fa-solid fa-headphones"></i> 音声＆英語ボイスオン推奨</p>
+
+        <!-- スタート画面用 広告枠（広告タップ時のゲーム誤開始防止付き） -->
+        <div id="ad-slot-start" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" class="mt-5 w-full max-w-[340px] min-h-[54px] flex flex-col items-center justify-center rounded-2xl bg-slate-900/75 border border-slate-800/90 p-1.5 overflow-hidden cursor-default flex-shrink-0">
+<!-- admax -->
+<script src="https://adm.shinobi.jp/s/5c06a5a6c340306e0fa099a52f97d05f"></script>
+<!-- admax -->
+        </div>
     </div>
 
     <script>
         const GAME_PUBLIC_URL = "https://kisaragiranka.github.io/NeoDartsRushGame/";
 
         // ==========================================
-        // スタート画面ハンドラ（多重発火防止・非同期音声安全化）
+        // スタート画面ハンドラ（多重発火防止・広告枠誤タップ防止・非同期音声安全化）
         // ==========================================
         let hasGameStarted = false;
+        function bindSplashEvents() {
+            if (window._splashEventsBound) return;
+            window._splashEventsBound = true;
+
+            const btnStart = document.getElementById('btnTapToStart');
+            const startScreen = document.getElementById('startScreen');
+
+            const onSplashInteract = (e) => {
+                if (e && e.target && e.target.closest && e.target.closest('#ad-slot-start')) {
+                    return;
+                }
+                startGameFromSplash(e);
+            };
+
+            if (btnStart) {
+                btnStart.addEventListener('click', onSplashInteract);
+                btnStart.addEventListener('touchend', onSplashInteract, { passive: false });
+            }
+            if (startScreen) {
+                startScreen.addEventListener('click', onSplashInteract);
+                startScreen.addEventListener('touchend', onSplashInteract, { passive: false });
+            }
+        }
+
         function startGameFromSplash(e) {
+            if (e && e.target && e.target.closest && e.target.closest('#ad-slot-start')) {
+                return;
+            }
             if (e) {
                 if (e.cancelable) e.preventDefault();
                 e.stopPropagation();
@@ -4199,46 +4240,167 @@
 
         function closeResultModal() { document.getElementById('resultModal').classList.add('hidden'); }
 
+        function buildShareText(includePlayPrompt = false) {
+            let scoreStr = `${formatScore(GameState.score)} pts`;
+            const legSuffix = (isLegModeSupported() && GameState.legFormat > 1) ? ` [${GameState.legFormat} LEG]` : '';
+            const modeNameMap = {
+                BULL_RUSH: '60s RUSH',
+                COUNT_UP: 'COUNT-UP (8R)',
+                '01': `${GameState.zeroOneType} (SOLO 15R)${legSuffix}`,
+                CRICKET: `CRICKET (SOLO)${legSuffix}`,
+                VS_CPU: `VS ${CPU_PROFILES[GameState.cpuBattleLevel].short} [${GameState.cpuGameType}]${legSuffix}`,
+                BOSS: `BOSS SURVIVAL [STAGE ${GameState.bossStage}/5]`,
+                PARTY: GameState.partyType === 'HALF_IT' ? 'PARTY // HALF-IT (8R)' : "PARTY // EAGLE'S EYE (8R)",
+                CHECKOUT: 'ARRANGE DOJO (01)'
+            };
+            const modeName = modeNameMap[GameState.mode] || GameState.mode;
+            let extraStr = '';
+
+            if (isLegModeSupported() && GameState.legFormat > 1) {
+                scoreStr = `LEG ${GameState.playerLegsWon} - ${GameState.cpuLegsWon}`;
+                extraStr = `\n🎯総投擲: ${GameState.totalDartsThrown}ダーツ`;
+            } else if (isZeroOneRules()) {
+                scoreStr = GameState.checkoutRemaining === 0 ? 'CLEAR!' : `残り ${formatScore(GameState.checkoutRemaining)}`;
+                if (GameState.checkoutRemaining === 0) extraStr = `\n🎯クリア: ${GameState.totalDartsThrown}ダーツ`;
+            } else if (GameState.mode === 'CHECKOUT') {
+                if (GameState.checkoutStage > 5 || (GameState.checkoutStage === 5 && GameState.checkoutRemaining === 0)) {
+                    extraStr = `\n🎯クリア: ${GameState.totalDartsThrown}本 / ⏱️タイム: ${GameState.dojoTimeSeconds.toFixed(1)}s`;
+                }
+            }
+
+            const tailLink = includePlayPrompt ? `\n遊んでみる: ${GAME_PUBLIC_URL}` : '';
+            return `🎯 NEO DARTS RUSH 🎯\n称号: 【${GameState.finalTitle || 'チャレンジャー'}】\nモード: ${modeName}\nスコア: ${scoreStr}${extraStr}\nBULL: ${GameState.bullCount}本 / MAX: ${GameState.maxCombo}コンボ${tailLink}\n\n#ネオダーツラッシュ #NeoDartsRush`;
+        }
+
+        function shareOnX() {
+            try {
+                const text = buildShareText(false);
+                const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_PUBLIC_URL)}`;
+                window.open(tweetUrl, '_blank', 'noopener,noreferrer');
+            } catch (err) {
+                showToast('シェア画面を開けませんでした');
+            }
+        }
+
+        function copyResultText() {
+            try {
+                const text = buildShareText(true);
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('コピーしました！');
+            } catch (err) {
+                showToast('コピーに失敗しました');
+            }
+        }
+
         // ==========================================
         // DARTS PASS: カスタムフライト・BGM・着せ替えスキン選択UI
         // ==========================================
+        function selectTrail(trailId) {
+            const trail = DART_TRAILS[trailId];
+            if (!trail) return;
+            if (!PersistentStats.unlockedTrails.includes(trailId) && (PersistentStats.totalAwards || 0) < trail.requiredAwards) {
+                const rem = Math.max(0, trail.requiredAwards - (PersistentStats.totalAwards || 0));
+                SoundEngine.playOutBoard();
+                showToast(`🔒 あとアワード ${rem}回（累計${trail.requiredAwards}回）で解放！`);
+                return;
+            }
+            if (!PersistentStats.unlockedTrails.includes(trailId)) {
+                PersistentStats.unlockedTrails.push(trailId);
+            }
+            PersistentStats.selectedTrail = trailId;
+            PersistentStats.save();
+            SoundEngine.playModeChange();
+            renderTrailSelector();
+            showToast(`✈️ フライト変更: ${trail.name}`);
+        }
+
+        function selectSkin(skinId) {
+            const skin = BOARD_SKINS[skinId];
+            if (!skin) return;
+            if (!PersistentStats.unlockedSkins.includes(skinId) && (PersistentStats.totalBulls || 0) < skin.requiredBulls) {
+                const rem = Math.max(0, skin.requiredBulls - (PersistentStats.totalBulls || 0));
+                SoundEngine.playOutBoard();
+                showToast(`🔒 あとBULL ${rem}回（累計${skin.requiredBulls}回）で解放！`);
+                return;
+            }
+            if (!PersistentStats.unlockedSkins.includes(skinId)) {
+                PersistentStats.unlockedSkins.push(skinId);
+            }
+            PersistentStats.selectedSkin = skinId;
+            PersistentStats.save();
+            SoundEngine.playModeChange();
+            renderSkinSelector();
+            if (!GameState.flyingDart) drawDartboard(performance.now());
+            showToast(`🎨 ボード着せ替え: ${skin.name}`);
+        }
+
+        function renderTrailSelector() {
+            const grid = document.getElementById('trailSelectorGrid');
+            if (!grid) return;
+            const totalAwards = PersistentStats.totalAwards || 0;
+            grid.innerHTML = Object.values(DART_TRAILS).map(trail => {
+                const unlocked = PersistentStats.unlockedTrails.includes(trail.id) || totalAwards >= trail.requiredAwards;
+                const selected = PersistentStats.selectedTrail === trail.id;
+                const pct = trail.requiredAwards === 0 ? 100 : Math.min(100, Math.round((totalAwards / trail.requiredAwards) * 100));
+                const swatches = trail.trailColors.slice(0, 4).map(col => `<span class="w-2.5 h-2.5 rounded-full inline-block border border-white/20" style="background:${col}"></span>`).join('');
+
+                return `
+                    <button type="button" onclick="selectTrail('${trail.id}')" class="text-left p-2 rounded-xl border transition-all active:scale-95 ${
+                        selected
+                            ? 'bg-amber-500/20 border-amber-400 text-white shadow-[0_0_12px_rgba(251,191,36,0.25)]'
+                            : unlocked
+                                ? 'bg-slate-950/90 border-slate-700 hover:border-amber-400/60 text-slate-200'
+                                : 'bg-slate-950/60 border-slate-800/80 text-slate-500'
+                    }">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="font-orbitron font-black text-[10px] truncate">${trail.name}</span>
+                            ${selected ? '<span class="text-[8px] font-orbitron font-bold px-1 rounded bg-amber-400 text-slate-950">USE</span>' : !unlocked ? '<i class="fa-solid fa-lock text-[9px] text-slate-500"></i>' : ''}
+                        </div>
+                        <div class="flex items-center gap-1 mb-1">${swatches}</div>
+                        <div class="text-[8px] text-slate-400 truncate">${unlocked ? trail.desc : `アワード ${totalAwards}/${trail.requiredAwards}回`}</div>
+                        ${!unlocked ? `<div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1"><div class="h-full bg-amber-400" style="width:${pct}%"></div></div>` : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
         function renderBgmSelector() {
             const list = document.getElementById('bgmSelectorList');
             if (!list) return;
             const wins = PersistentStats.cpuWins || 0;
-
             list.innerHTML = SoundEngine.tracks.map((tr, idx) => {
-                const isUnlocked = SoundEngine.isTrackUnlocked(idx);
-                const isSelected = !SoundEngine.bgmMuted && SoundEngine.trackIndex === idx && isUnlocked;
-
-                if (!isUnlocked) {
-                    const progressPct = tr.requiredCpuWins > 0 ? Math.min(100, Math.round((wins / tr.requiredCpuWins) * 100)) : 100;
-                    return `
-                        <button onclick="selectBgmTrack(${idx})" class="w-full text-left p-2 rounded-xl border border-slate-800/90 bg-slate-950/75 active:scale-98 transition-transform">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-1.5">
-                                    <i class="fa-solid fa-lock text-amber-500 text-[10px]"></i>
-                                    <span class="font-orbitron font-bold text-[10px] text-slate-400">${tr.shortLabel}: ${tr.name}</span>
-                                </div>
-                                <span class="text-[9px] font-orbitron font-bold text-amber-400">CPU ${wins} / ${tr.requiredCpuWins}勝</span>
-                            </div>
-                            <div class="w-full h-1 bg-slate-800 rounded-full mt-1.5 overflow-hidden">
-                                <div class="h-full bg-fuchsia-500 rounded-full" style="width:${progressPct}%"></div>
-                            </div>
-                        </button>
-                    `;
-                }
+                const unlocked = SoundEngine.isTrackUnlocked(idx);
+                const isPlayingTrack = !SoundEngine.bgmMuted && SoundEngine.trackIndex === idx;
+                const rem = Math.max(0, tr.requiredCpuWins - wins);
+                const pct = tr.requiredCpuWins === 0 ? 100 : Math.min(100, Math.round((wins / tr.requiredCpuWins) * 100));
 
                 return `
-                    <button onclick="selectBgmTrack(${idx})" class="w-full text-left p-2 rounded-xl border transition-all active:scale-98 flex items-center justify-between ${isSelected ? 'bg-fuchsia-950/60 border-fuchsia-400 shadow-[0_0_10px_rgba(255,0,127,0.25)]' : 'bg-slate-950 border-slate-800 hover:border-slate-600'}">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <i class="fa-solid ${isSelected ? 'fa-volume-high text-fuchsia-400 animate-pulse' : 'fa-play text-slate-400'} text-[10px]"></i>
-                            <div class="truncate">
-                                <div class="font-orbitron font-bold text-[10px] text-white truncate">${tr.shortLabel}: ${tr.name}</div>
-                                <div class="text-[8px] text-slate-400">${tr.genre}</div>
+                    <button type="button" onclick="selectBgmTrack(${idx})" class="w-full text-left px-2.5 py-2 rounded-xl border transition-all active:scale-98 flex items-center justify-between gap-2 ${
+                        isPlayingTrack
+                            ? 'bg-fuchsia-500/20 border-fuchsia-400 text-white'
+                            : unlocked
+                                ? 'bg-slate-950/90 border-slate-700 hover:border-fuchsia-400/60 text-slate-200'
+                                : 'bg-slate-950/60 border-slate-800/80 text-slate-500'
+                    }">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-orbitron font-black text-[9px] px-1.5 py-0.2 rounded ${unlocked ? 'bg-fuchsia-500/25 text-fuchsia-300' : 'bg-slate-800 text-slate-500'}">${tr.shortLabel}</span>
+                                <span class="font-orbitron font-bold text-[11px] truncate">${tr.name}</span>
+                                ${isPlayingTrack ? '<span class="text-[8px] font-orbitron text-emerald-400 animate-pulse">● PLAYING</span>' : ''}
                             </div>
+                            <div class="text-[9px] text-slate-400 mt-0.5 truncate">${unlocked ? tr.genre : `CPU ${wins}/${tr.requiredCpuWins}勝（あと${rem}勝で解放）`}</div>
+                            ${!unlocked ? `<div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1"><div class="h-full bg-fuchsia-500" style="width:${pct}%"></div></div>` : ''}
                         </div>
-                        ${isSelected ? '<span class="text-[8px] font-orbitron font-bold text-fuchsia-300 flex-shrink-0">PLAYING</span>' : '<span class="text-[8px] text-emerald-400 font-bold flex-shrink-0">UNLOCKED</span>'}
+                        <div class="flex-shrink-0 text-xs">
+                            ${unlocked ? `<i class="fa-solid ${isPlayingTrack ? 'fa-volume-high text-fuchsia-400' : 'fa-play text-cyan-300'}"></i>` : '<i class="fa-solid fa-lock text-slate-500"></i>'}
+                        </div>
                     </button>
                 `;
             }).join('');
@@ -4246,207 +4408,100 @@
 
         function renderSkinSelector() {
             const grid = document.getElementById('skinSelectorGrid');
-            grid.innerHTML = Object.values(BOARD_SKINS).map(skin => {
-                const isUnlocked = PersistentStats.totalBulls >= skin.requiredBulls || PersistentStats.unlockedSkins.includes(skin.id);
-                const isSelected = PersistentStats.selectedSkin === skin.id && isUnlocked;
-                const remainingBulls = Math.max(0, skin.requiredBulls - PersistentStats.totalBulls);
-                const progressPct = skin.requiredBulls > 0 ? Math.min(100, Math.round((PersistentStats.totalBulls / skin.requiredBulls) * 100)) : 100;
-
-                if (!isUnlocked) {
-                    return `
-                        <button onclick="selectBoardSkin('${skin.id}')" class="text-left p-2 rounded-xl border border-slate-800/90 bg-slate-950/75 relative overflow-hidden active:scale-95 transition-transform">
-                            <div class="flex items-center justify-between mb-1">
-                                <div class="flex gap-1 opacity-45">
-                                    ${skin.previewColors.map(col => `<span class="w-2.5 h-2.5 rounded-full border border-white/20" style="background:${col}"></span>`).join('')}
-                                </div>
-                                <span class="text-[8px] font-orbitron font-bold text-slate-400"><i class="fa-solid fa-lock text-amber-500 mr-0.5"></i>${skin.requiredBulls} BULL</span>
-                            </div>
-                            <div class="font-orbitron font-bold text-[10px] text-slate-300 truncate">${skin.name}</div>
-                            <div class="text-[8px] text-amber-400 font-bold truncate mt-0.5">あと ${remainingBulls} 回で解放</div>
-                            <div class="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
-                                <div class="h-full bg-amber-500 rounded-full" style="width:${progressPct}%"></div>
-                            </div>
-                        </button>
-                    `;
-                }
-
-                return `
-                    <button onclick="selectBoardSkin('${skin.id}')" class="text-left p-2 rounded-xl border transition-all active:scale-95 ${isSelected ? 'bg-cyan-950/60 border-cyan-400 shadow-[0_0_10px_rgba(0,243,255,0.25)]' : 'bg-slate-950 border-slate-800 hover:border-slate-600'}">
-                        <div class="flex items-center justify-between mb-1">
-                            <div class="flex gap-1">
-                                ${skin.previewColors.map(col => `<span class="w-2.5 h-2.5 rounded-full border border-white/20" style="background:${col}"></span>`).join('')}
-                            </div>
-                            ${isSelected ? '<span class="text-[8px] font-orbitron font-bold text-cyan-300">EQUIPPED</span>' : '<span class="text-[8px] text-emerald-400 font-bold">UNLOCKED</span>'}
-                        </div>
-                        <div class="font-orbitron font-bold text-[10px] text-white truncate">${skin.name}</div>
-                        <div class="text-[8px] text-slate-400 truncate">${skin.desc}</div>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function renderTrailSelector() {
-            const grid = document.getElementById('trailSelectorGrid');
             if (!grid) return;
-            const totalAw = PersistentStats.totalAwards || 0;
-            grid.innerHTML = Object.values(DART_TRAILS).map(trail => {
-                const isUnlocked = totalAw >= trail.requiredAwards || PersistentStats.unlockedTrails.includes(trail.id);
-                const isSelected = PersistentStats.selectedTrail === trail.id && isUnlocked;
-                const rem = Math.max(0, trail.requiredAwards - totalAw);
-                const pct = trail.requiredAwards > 0 ? Math.min(100, Math.round((totalAw / trail.requiredAwards) * 100)) : 100;
-
-                if (!isUnlocked) {
-                    return `
-                        <button onclick="selectDartTrail('${trail.id}')" class="text-left p-2 rounded-xl border border-slate-800/90 bg-slate-950/75 relative overflow-hidden active:scale-95 transition-transform">
-                            <div class="flex items-center justify-between mb-1">
-                                <div class="flex gap-1 opacity-45">
-                                    ${trail.trailColors.slice(0, 3).map(col => `<span class="w-2.5 h-2.5 rounded-full border border-white/20" style="background:${col}"></span>`).join('')}
-                                </div>
-                                <span class="text-[8px] font-orbitron font-bold text-slate-400"><i class="fa-solid fa-lock text-amber-500 mr-0.5"></i>${trail.requiredAwards} AW</span>
-                            </div>
-                            <div class="font-orbitron font-bold text-[10px] text-slate-300 truncate">${trail.name}</div>
-                            <div class="text-[8px] text-amber-400 font-bold truncate mt-0.5">あとアワード ${rem} 回で解放</div>
-                            <div class="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
-                                <div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div>
-                            </div>
-                        </button>
-                    `;
-                }
+            const totalBulls = PersistentStats.totalBulls || 0;
+            grid.innerHTML = Object.values(BOARD_SKINS).map(skin => {
+                const unlocked = PersistentStats.unlockedSkins.includes(skin.id) || totalBulls >= skin.requiredBulls;
+                const selected = PersistentStats.selectedSkin === skin.id;
+                const pct = skin.requiredBulls === 0 ? 100 : Math.min(100, Math.round((totalBulls / skin.requiredBulls) * 100));
+                const swatches = skin.previewColors.map(col => `<span class="w-2.5 h-2.5 rounded-full inline-block border border-white/20" style="background:${col}"></span>`).join('');
 
                 return `
-                    <button onclick="selectDartTrail('${trail.id}')" class="text-left p-2 rounded-xl border transition-all active:scale-95 ${isSelected ? 'bg-amber-950/60 border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.25)]' : 'bg-slate-950 border-slate-800 hover:border-slate-600'}">
-                        <div class="flex items-center justify-between mb-1">
-                            <div class="flex gap-1">
-                                ${trail.trailColors.slice(0, 3).map(col => `<span class="w-2.5 h-2.5 rounded-full border border-white/20" style="background:${col}"></span>`).join('')}
-                            </div>
-                            ${isSelected ? '<span class="text-[8px] font-orbitron font-bold text-amber-300">EQUIPPED</span>' : '<span class="text-[8px] text-emerald-400 font-bold">UNLOCKED</span>'}
+                    <button type="button" onclick="selectSkin('${skin.id}')" class="text-left p-2 rounded-xl border transition-all active:scale-95 ${
+                        selected
+                            ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_12px_rgba(0,243,255,0.25)]'
+                            : unlocked
+                                ? 'bg-slate-950/90 border-slate-700 hover:border-cyan-400/60 text-slate-200'
+                                : 'bg-slate-950/60 border-slate-800/80 text-slate-500'
+                    }">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="font-orbitron font-black text-[10px] truncate">${skin.name}</span>
+                            ${selected ? '<span class="text-[8px] font-orbitron font-bold px-1 rounded bg-cyan-400 text-slate-950">USE</span>' : !unlocked ? '<i class="fa-solid fa-lock text-[9px] text-slate-500"></i>' : ''}
                         </div>
-                        <div class="font-orbitron font-bold text-[10px] text-white truncate">${trail.name}</div>
-                        <div class="text-[8px] text-slate-400 truncate">${trail.desc}</div>
+                        <div class="flex items-center gap-1 mb-1">${swatches}</div>
+                        <div class="text-[8px] text-slate-400 truncate">${unlocked ? skin.desc : `BULL ${totalBulls}/${skin.requiredBulls}回`}</div>
+                        ${!unlocked ? `<div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1"><div class="h-full bg-cyan-400" style="width:${pct}%"></div></div>` : ''}
                     </button>
                 `;
             }).join('');
-        }
-
-        function selectDartTrail(trailId) {
-            const trail = DART_TRAILS[trailId];
-            if (!trail) return;
-            const totalAw = PersistentStats.totalAwards || 0;
-            const isUnlocked = totalAw >= trail.requiredAwards || PersistentStats.unlockedTrails.includes(trail.id);
-            if (!isUnlocked) {
-                const rem = Math.max(0, trail.requiredAwards - totalAw);
-                SoundEngine.playOutBoard();
-                showToast(`🔒 あとアワード ${rem} 回獲得（累計${trail.requiredAwards}回）で解放！`);
-                return;
-            }
-            PersistentStats.selectedTrail = trailId;
-            PersistentStats.save();
-            SoundEngine.playModeChange();
-            renderTrailSelector();
-            showToast(`✈️ フライト装備: ${trail.name}`);
-        }
-
-        function selectBoardSkin(skinId) {
-            const skin = BOARD_SKINS[skinId];
-            if (!skin) return;
-            const isUnlocked = PersistentStats.totalBulls >= skin.requiredBulls || PersistentStats.unlockedSkins.includes(skin.id);
-            if (!isUnlocked) {
-                const rem = Math.max(0, skin.requiredBulls - PersistentStats.totalBulls);
-                SoundEngine.playOutBoard();
-                showToast(`🔒 あと ${rem} 回BULL命中（累計${skin.requiredBulls}回）で解放！`);
-                return;
-            }
-            PersistentStats.selectedSkin = skinId;
-            PersistentStats.save();
-            SoundEngine.playModeChange();
-            renderSkinSelector();
-            drawDartboard(performance.now());
         }
 
         function openStatsModal() {
+            PersistentStats.syncUnlocks(false);
             const badge = document.getElementById('skinNewBadge');
             if (badge) badge.classList.add('hidden');
-            PersistentStats.syncUnlocks(true);
-            document.getElementById('statHighBullRush').textContent = formatScore(PersistentStats.highBullRush);
-            document.getElementById('statHighCountUp').textContent = formatScore(PersistentStats.highCountUp);
-            document.getElementById('statCpuWins').textContent = (PersistentStats.cpuWins || 0) + '勝';
+
+            document.getElementById('statHighBullRush').textContent = formatScore(PersistentStats.highBullRush || 0);
+            document.getElementById('statHighCountUp').textContent = formatScore(PersistentStats.highCountUp || 0);
+            document.getElementById('statCpuWins').textContent = `${PersistentStats.cpuWins || 0}勝`;
             document.getElementById('statBossBest').textContent = `STAGE ${PersistentStats.bossBestStage || 1}`;
             document.getElementById('statHighHalfIt').textContent = formatScore(PersistentStats.highHalfIt || 0);
             document.getElementById('statHighEaglesEye').textContent = formatScore(PersistentStats.highEaglesEye || 0);
-            document.getElementById('statCheckoutClears').textContent = PersistentStats.checkoutClears + '回';
-            document.getElementById('statTotalBulls').textContent = `${PersistentStats.totalBulls}回 / ${PersistentStats.totalAwards || 0}回`;
+            document.getElementById('statCheckoutClears').textContent = `${PersistentStats.checkoutClears || 0}回`;
+            document.getElementById('statTotalBulls').textContent = `${PersistentStats.totalBulls || 0}回 / ${PersistentStats.totalAwards || 0}回`;
+
             renderTrailSelector();
             renderBgmSelector();
             renderSkinSelector();
+
             document.getElementById('statsModal').classList.remove('hidden');
         }
 
-        function closeStatsModal() { document.getElementById('statsModal').classList.add('hidden'); }
+        function closeStatsModal() {
+            document.getElementById('statsModal').classList.add('hidden');
+        }
 
-        function buildShareText(isCopy = false) {
-            let scoreStr = `${formatScore(GameState.score)} pts`;
-            const isMultiLeg = isLegModeSupported() && GameState.legFormat > 1;
-            const legTag = isMultiLeg ? ` [${GameState.legFormat} LEG]` : '';
-            const modeMap = {
-                BULL_RUSH: isCopy ? '60s BULL RUSH' : '60s RUSH',
-                COUNT_UP: 'COUNT-UP (8R)',
-                '01': `${GameState.zeroOneType} (SOLO 15R)` + legTag,
-                CRICKET: 'CRICKET (SOLO)' + legTag,
-                VS_CPU: `VS ${CPU_PROFILES[GameState.cpuBattleLevel].short} [${GameState.cpuGameType}]` + legTag,
-                BOSS: `BOSS SURVIVAL [STAGE ${GameState.bossStage}/5]`,
-                PARTY: GameState.partyType === 'HALF_IT' ? 'HALF-IT (8R)' : "EAGLE'S EYE (8R)",
-                CHECKOUT: 'ARRANGE DOJO (01)'
-            };
-            let modeName = modeMap[GameState.mode] || GameState.mode;
-            let extraStr = "";
+        // ==========================================
+        // 広告枠プレースホルダー自動非表示＆誤爆防止ヘルパー
+        // ==========================================
+        function setupAdSlotPlaceholders() {
+            const slotIds = ['ad-slot-start', 'ad-slot-result'];
+            slotIds.forEach(id => {
+                const slot = document.getElementById(id);
+                if (!slot) return;
 
-            if (isMultiLeg) {
-                scoreStr = `LEG ${GameState.playerLegsWon} - ${GameState.cpuLegsWon}`;
-                extraStr = `\n🎯総投擲: ${GameState.totalDartsThrown}ダーツ`;
-            } else if (isZeroOneRules()) {
-                scoreStr = GameState.checkoutRemaining === 0 ? "CLEAR!" : `残り ${formatScore(GameState.checkoutRemaining)} pts`;
-                if (GameState.checkoutRemaining === 0) extraStr = `\n🎯クリア: ${GameState.totalDartsThrown}ダーツ`;
-            } else if (GameState.mode === 'CHECKOUT') {
-                if (GameState.checkoutStage > 5 || (GameState.checkoutStage === 5 && GameState.checkoutRemaining === 0)) {
-                    extraStr = `\n🎯クリア: ${GameState.totalDartsThrown}本 / ⏱️タイム: ${GameState.dojoTimeSeconds.toFixed(1)}s`;
+                if (id === 'ad-slot-start') {
+                    ['click', 'touchstart', 'touchend'].forEach(evtName => {
+                        slot.addEventListener(evtName, e => {
+                            e.stopPropagation();
+                        }, { passive: true });
+                    });
                 }
-            }
-            const footer = isCopy ? `\n\n遊んでみる: ${GAME_PUBLIC_URL}\n#ネオダーツラッシュ #NeoDartsRush` : `\n\nブラウザで遊べるサイバーダーツ！\n#ネオダーツラッシュ #NeoDartsRush`;
-            return `🎯 NEO DARTS RUSH 🎯\n称号: 【${GameState.finalTitle}】\nモード: ${modeName}\n戦績: ${scoreStr}${extraStr}\nBULL: ${GameState.bullCount}本 / MAX: ${GameState.maxCombo}コンボ${footer}`;
-        }
 
-        function shareOnX() {
-            const t = buildShareText(false);
-            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(t)}&url=${encodeURIComponent(GAME_PUBLIC_URL)}`, '_blank');
-        }
+                const checkAndHidePlaceholder = () => {
+                    const placeholder = slot.querySelector('.ad-placeholder');
+                    if (!placeholder) return;
+                    const hasAdElement = Array.from(slot.children).some(child => {
+                        if (child === placeholder) return false;
+                        const tag = child.tagName;
+                        if (['IFRAME', 'SCRIPT', 'INS', 'IMG', 'A'].includes(tag)) return true;
+                        return Boolean(child.querySelector && child.querySelector('iframe, script, ins, img, a'));
+                    });
+                    if (hasAdElement) {
+                        placeholder.style.display = 'none';
+                    }
+                };
 
-        function copyResultText() {
-            const t = buildShareText(true);
-            const ta = document.createElement('textarea');
-            ta.value = t;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast('コピーしました！');
-        }
-
-        function bindSplashEvents() {
-            const splash = document.getElementById('startScreen');
-            const startBtn = document.getElementById('btnTapToStart');
-            if (splash) {
-                splash.addEventListener('click', startGameFromSplash);
-                splash.addEventListener('touchend', startGameFromSplash, { passive: false });
-            }
-            if (startBtn) {
-                startBtn.addEventListener('click', startGameFromSplash);
-                startBtn.addEventListener('touchend', startGameFromSplash, { passive: false });
-            }
+                checkAndHidePlaceholder();
+                const observer = new MutationObserver(() => {
+                    checkAndHidePlaceholder();
+                });
+                observer.observe(slot, { childList: true, subtree: true });
+            });
         }
 
         function initApp() {
+            setupAdSlotPlaceholders();
             bindSplashEvents();
             PersistentStats.load();
             updateBgmButtonUI();
@@ -4462,6 +4517,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            setupAdSlotPlaceholders();
             bindSplashEvents();
             resizeCanvas();
         });
