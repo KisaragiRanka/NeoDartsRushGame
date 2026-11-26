@@ -241,6 +241,19 @@
     <main id="boardContainer" class="max-w-lg mx-auto">
         <canvas id="dartCanvas" class="cursor-crosshair"></canvas>
 
+        <!-- 左上コーナー: DARTS PASS（着せ替え・アワード・ハイスコア）ボタン -->
+        <button type="button" onclick="openStatsModal()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" class="absolute top-1.5 left-1.5 z-20 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-sm border border-amber-500/50 text-amber-400 rounded-xl px-2 py-1.5 shadow-lg active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5" title="DARTS PASS / 着せ替え・戦績">
+            <i class="fa-solid fa-trophy text-sm"></i>
+            <span class="text-[8px] font-orbitron font-bold text-amber-200 leading-none">PASS</span>
+            <span id="skinNewBadge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-fuchsia-500 animate-ping"></span>
+        </button>
+
+        <!-- 右上コーナー: リトライボタン -->
+        <button type="button" onclick="resetGame()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" class="absolute top-1.5 right-1.5 z-20 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-sm border border-cyan-500/50 text-cyan-300 rounded-xl px-2 py-1.5 shadow-lg active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5" title="リトライ">
+            <i class="fa-solid fa-rotate-right text-sm text-cyan-400"></i>
+            <span class="text-[8px] font-bold text-slate-200 leading-none">リトライ</span>
+        </button>
+
         <div id="throwGuideBanner" class="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 bg-slate-950/85 border border-cyan-500/40 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-lg max-w-[92%] w-max z-10">
             <span id="guideDot" class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping flex-shrink-0"></span>
             <span id="throwGuideText" class="text-[9px] font-bold text-cyan-100 whitespace-nowrap truncate">画面下部から上へスワイプで投擲！</span>
@@ -269,16 +282,8 @@
     </main>
 
     <!-- コンパクトフッター操作ボタン -->
-    <footer class="flex-none px-2 pb-2 pt-0.5 z-20 max-w-lg mx-auto w-full flex gap-1.5">
-        <button onclick="openStatsModal()" class="py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 text-xs active:scale-95 transition-transform flex items-center justify-center gap-1 relative">
-            <i class="fa-solid fa-trophy"></i>
-            <span class="text-[10px] font-bold text-slate-200 hidden sm:inline">PASS / 着せ替え</span>
-            <span id="skinNewBadge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-fuchsia-500 animate-ping"></span>
-        </button>
-        <button onclick="resetGame()" class="flex-1 py-1.5 px-2 rounded-xl bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center justify-center gap-1 active:scale-95 transition-transform">
-            <i class="fa-solid fa-rotate-right text-cyan-400"></i> リトライ
-        </button>
-        <button onclick="shareOnX()" class="flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-cyan-600 to-fuchsia-600 text-[11px] font-bold text-white flex items-center justify-center gap-1 shadow-md shadow-fuchsia-600/20 active:scale-95 transition-transform">
+    <footer class="flex-none px-2 pb-2 pt-0.5 z-20 max-w-lg mx-auto w-full flex justify-center">
+        <button onclick="shareOnX()" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-cyan-600 to-fuchsia-600 text-[11px] font-bold text-white flex items-center justify-center gap-1.5 shadow-md shadow-fuchsia-600/20 active:scale-95 transition-transform">
             <i class="fa-brands fa-x-twitter"></i> 𝕏でシェア
         </button>
     </footer>
@@ -1767,7 +1772,7 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             boardCenter = { x: logicalW / 2, y: logicalH / 2 };
-            boardRadius = Math.max(85, Math.min(logicalW, logicalH) * 0.47);
+            boardRadius = Math.max(85, Math.min(logicalW, logicalH) * 0.455);
 
             if (prevRadius > 0 && prevCenter.x > 0) {
                 const scale = boardRadius / prevRadius;
