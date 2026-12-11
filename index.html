@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>NEO DARTS RUSH // ネオ・ダーツ・ラッシュ VER 3.1.2</title>
+    <title>NEO DARTS RUSH // ネオ・ダーツ・ラッシュ VER 3.5.0</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -94,10 +94,35 @@
             text-shadow: 0 0 15px rgba(255,255,255,0.5);
         }
         @keyframes rainbow { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+
+        /* ===== チュートリアル (VER 3.3) ===== */
+        @keyframes tutSwipeUp { 0% { transform: translateY(14px); opacity: 0; } 25% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
+        .tut-swipe-arrow { animation: tutSwipeUp 1.6s ease-in-out infinite; }
+        @keyframes tutPulseRing { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.3); opacity: .45; } }
+        .tut-crosshair { animation: tutPulseRing 1.6s ease-in-out infinite; }
+        .tut-dot { transition: all .2s ease; cursor: pointer; }
+        /* スプラッシュとチュートリアルはCDN(Tailwind)読込前でも正しく重なって表示されるよう、要の配置だけ通常CSSでも保証する */
+        #startScreen { position: fixed; inset: 0; z-index: 100; background-color: #020617; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-y: auto; }
+        #tutorialModal { position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center; padding: 12px; background: rgba(2, 6, 23, 0.92); }
+        #tutorialModal.tut-open { display: flex; }
+        #tutorialModal button { min-height: 36px; }
+        #btnTutorial, #btnTutorialSplash { min-height: 32px; }
+        @media (prefers-reduced-motion: reduce) { .tut-swipe-arrow, .tut-crosshair { animation: none; } }
+        /* モーダル類もCDN(Tailwind)読込前・遮断時でも固定オーバーレイとして表示されるよう通常CSSで保証する（監査環境対策も兼ねる） */
+        .hidden { display: none !important; }
+        #resultModal, #scoreCardModal, #statsModal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 12px; }
+        #resultModal:not(.hidden), #scoreCardModal:not(.hidden), #statsModal:not(.hidden) { display: flex; }
+        #resultModal { z-index: 50; background: rgba(2, 6, 23, 0.88); }
+        #scoreCardModal { z-index: 60; background: rgba(2, 6, 23, 0.92); }
+        #statsModal { z-index: 50; background: rgba(2, 6, 23, 0.88); }
+        #resultModal > div, #scoreCardModal > div, #statsModal > div { max-height: 92dvh; overflow-y: auto; width: 100%; }
+        #shareNextStepBox.hidden { display: none !important; }
+        /* 2P対戦の名前入力はテキスト選択・編集できるようにする */
+        .p2-name-input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; touch-action: auto; }
     </style>
 </head>
 <body>
-    <!-- 超スリムヘッダー＆8モード1行コンパクトタブ -->
+    <!-- 超スリムヘッダー＆9モード1行コンパクトタブ -->
     <header class="flex-none px-2 pt-1 pb-0.5 z-20 max-w-lg mx-auto w-full">
         <div class="flex items-center justify-between mb-1 px-0.5">
             <div class="flex items-center gap-1.5">
@@ -121,10 +146,13 @@
                 <button id="btnAudio" onclick="toggleSound()" class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-cyan-400 text-[9px] active:scale-95 transition-transform">
                     <i id="audioIcon" class="fa-solid fa-volume-high"></i>
                 </button>
+                <button id="btnTutorial" type="button" onclick="openTutorial(event)" class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[9px] font-bold active:scale-95 transition-transform" title="遊び方チュートリアル">
+                    <i class="fa-solid fa-circle-question text-amber-300"></i><span>遊び方</span>
+                </button>
             </div>
         </div>
-        <!-- 高さ約28pxの1行8列コンパクトモードバー -->
-        <div class="grid grid-cols-8 gap-0.5 h-7">
+        <!-- 高さ約28pxの1行9列コンパクトモードバー -->
+        <div class="grid grid-cols-9 gap-0.5 h-7">
             <button onclick="switchGameMode('BULL_RUSH')" id="tab-BULL_RUSH" class="mode-tab flex items-center justify-center gap-0.5 rounded font-bold text-[8px] sm:text-[9px] transition-all border border-cyan-400 bg-cyan-500/20 text-white px-0.5 truncate">
                 <i class="fa-solid fa-bolt text-amber-400 text-[8px]"></i><span>RUSH</span>
             </button>
@@ -139,6 +167,9 @@
             </button>
             <button onclick="switchGameMode('VS_CPU')" id="tab-VS_CPU" class="mode-tab flex items-center justify-center gap-0.5 rounded font-bold text-[8px] sm:text-[9px] transition-all border border-slate-800 bg-slate-900/80 text-slate-400 px-0.5 truncate">
                 <i class="fa-solid fa-robot text-rose-400 text-[8px]"></i><span>CPU</span>
+            </button>
+            <button onclick="switchGameMode('VS_2P')" id="tab-VS_2P" class="mode-tab flex items-center justify-center gap-0.5 rounded font-bold text-[8px] sm:text-[9px] transition-all border border-slate-800 bg-slate-900/80 text-slate-400 px-0.5 truncate">
+                <i class="fa-solid fa-users text-fuchsia-400 text-[8px]"></i><span>2P</span>
             </button>
             <button onclick="switchGameMode('BOSS')" id="tab-BOSS" class="mode-tab flex items-center justify-center gap-0.5 rounded font-bold text-[8px] sm:text-[9px] transition-all border border-slate-800 bg-slate-900/80 text-slate-400 px-0.5 truncate">
                 <i class="fa-solid fa-crown text-amber-300 text-[8px]"></i><span>BOSS</span>
@@ -165,6 +196,7 @@
                     <button id="btn01TypeToggle" onclick="toggleZeroOneType()" class="hidden text-[8px] font-orbitron font-bold bg-fuchsia-600/40 border border-fuchsia-400/60 text-white px-1.5 py-0.2 rounded active:scale-95 transition">501</button>
                     <button id="btnCpuGameToggle" onclick="toggleCpuGameType()" class="hidden text-[8px] font-orbitron font-bold bg-rose-600/40 border border-rose-400/60 text-rose-100 px-1.5 py-0.2 rounded active:scale-95 transition">501</button>
                     <button id="btnCpuLevelToggle" onclick="toggleCpuLevel()" class="hidden text-[8px] font-bold bg-emerald-600/35 border border-emerald-400/60 text-emerald-200 px-1.5 py-0.2 rounded active:scale-95 transition">Lv.2 [B]</button>
+                    <button id="btnP2GameToggle" onclick="toggleP2GameType()" class="hidden text-[8px] font-orbitron font-bold bg-fuchsia-600/40 border border-fuchsia-400/60 text-fuchsia-100 px-1.5 py-0.2 rounded active:scale-95 transition">501</button>
                     <button id="btnBossGameToggle" onclick="toggleBossGameType()" class="hidden text-[8px] font-orbitron font-bold bg-amber-600/40 border border-amber-400/60 text-amber-100 px-1.5 py-0.2 rounded active:scale-95 transition">501</button>
                     <button id="btnPartyTypeToggle" onclick="togglePartyType()" class="hidden text-[8px] font-orbitron font-bold bg-orange-600/40 border border-orange-400/60 text-orange-100 px-1.5 py-0.2 rounded active:scale-95 transition">HALF-IT</button>
                     <button id="btnLegRuleToggle" onclick="toggleLegFormat()" class="hidden text-[8px] font-orbitron font-bold bg-amber-600/35 border border-amber-400/60 text-amber-200 px-1.5 py-0.2 rounded active:scale-95 transition">1 LEG</button>
@@ -227,6 +259,17 @@
                 <div class="grid grid-cols-7 gap-0.5 text-center" id="cricketGrid"></div>
             </div>
 
+            <!-- ローカル2P対戦（Pass & Play）名前入力バー -->
+            <div id="vs2pSetupBar" class="hidden mt-1 bg-slate-950/90 border border-fuchsia-500/30 rounded px-1.5 py-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[8px] font-orbitron font-black text-cyan-300 flex-shrink-0">P1</span>
+                    <input id="inputP1Name" type="text" value="PLAYER 1" maxlength="10" oninput="applyPlayerNames()" autocomplete="off" class="p2-name-input flex-1 min-w-0 bg-slate-900 border border-cyan-500/40 rounded px-1.5 py-0.5 text-[10px] font-bold text-white outline-none">
+                    <span class="text-[8px] font-orbitron font-black text-rose-300 flex-shrink-0">P2</span>
+                    <input id="inputP2Name" type="text" value="PLAYER 2" maxlength="10" oninput="applyPlayerNames()" autocomplete="off" class="p2-name-input flex-1 min-w-0 bg-slate-900 border border-rose-500/40 rounded px-1.5 py-0.5 text-[10px] font-bold text-white outline-none">
+                </div>
+                <p class="text-[8px] text-slate-400 mt-0.5 leading-tight">1台を交互に渡して対戦する Pass &amp; Play。3投ごとにターン交代します</p>
+            </div>
+
             <!-- 最下段: 極細1行ヒントバッジ -->
             <div id="arrangeHintBox" class="mt-1 h-5 bg-gradient-to-r from-fuchsia-950/60 to-slate-900 border border-fuchsia-500/30 rounded px-1.5 flex items-center gap-1.5 overflow-hidden">
                 <i class="fa-solid fa-fire-flame-curved text-fuchsia-400 text-[9px] flex-shrink-0"></i>
@@ -252,6 +295,13 @@
         <button type="button" onclick="resetGame()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" class="absolute top-1.5 right-1.5 z-20 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-sm border border-cyan-500/50 text-cyan-300 rounded-xl px-2 py-1.5 shadow-lg active:scale-95 transition-transform flex flex-col items-center justify-center gap-0.5" title="リトライ">
             <i class="fa-solid fa-rotate-right text-sm text-cyan-400"></i>
             <span class="text-[8px] font-bold text-slate-200 leading-none">リトライ</span>
+        </button>
+
+        <!-- 右上コーナー: 1投取消し（Undo）ボタン（リトライの下） -->
+        <button id="btnUndo" type="button" onclick="undoLastDart()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" disabled class="absolute top-[64px] right-1.5 z-20 bg-slate-900/85 backdrop-blur-sm border border-amber-500/50 text-amber-300 rounded-xl px-2 py-1.5 shadow-lg active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5 opacity-40" title="直前の1投を取り消す">
+            <i class="fa-solid fa-rotate-left text-sm text-amber-400"></i>
+            <span class="text-[8px] font-bold text-slate-200 leading-none">1投取消</span>
+            <span id="undoStateLabel" class="text-[7px] font-orbitron font-bold text-slate-400 leading-none">UNDO</span>
         </button>
 
         <div id="throwGuideBanner" class="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 bg-slate-950/85 border border-cyan-500/40 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-lg max-w-[92%] w-max z-10">
@@ -283,8 +333,8 @@
 
     <!-- コンパクトフッター操作ボタン -->
     <footer class="flex-none px-2 pb-2 pt-0.5 z-20 max-w-lg mx-auto w-full flex justify-center">
-        <button onclick="shareOnX()" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-cyan-600 to-fuchsia-600 text-[11px] font-bold text-white flex items-center justify-center gap-1.5 shadow-md shadow-fuchsia-600/20 active:scale-95 transition-transform">
-            <i class="fa-brands fa-x-twitter"></i> 𝕏でシェア
+        <button onclick="shareOnX()" class="w-full py-1.5 px-3 rounded-xl bg-slate-900 border border-slate-600 text-[11px] font-bold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-transform" title="テキストのみの投稿です。画像は付きません">
+            <i class="fa-brands fa-x-twitter"></i> 𝕏でシェア <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300">テキストのみ</span>
         </button>
     </footer>
 
@@ -326,15 +376,18 @@
                 <div id="resAwardsList" class="mt-2 flex flex-wrap gap-1 justify-center"></div>
             </div>
             <div class="flex flex-col gap-2">
-                <button onclick="shareOnX()" class="w-full py-2.5 rounded-xl bg-black border border-slate-600 text-white font-bold text-[11px] flex items-center justify-center gap-2 active:scale-95 transition-transform"><i class="fa-brands fa-x-twitter text-sm"></i> 𝕏でシェア（全体に公開）</button>
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="copyResultText()" class="py-2 rounded-xl bg-slate-800 text-[10px] font-bold text-cyan-300 active:scale-95 transition-transform"><i class="fa-regular fa-copy"></i> コピー</button>
-                    <button onclick="closeResultModal(); resetGame();" class="py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-fuchsia-600 text-[10px] font-bold text-white active:scale-95 transition-transform"><i class="fa-solid fa-play"></i> もう1プレイ</button>
+                <button onclick="openScoreCardModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-fuchsia-600 text-white font-black text-[13px] flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] transition-transform shadow-lg shadow-fuchsia-600/40 ring-2 ring-cyan-300/60">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-image text-base"></i> 画像付きでシェア</span>
+                    <span class="text-[9px] font-bold text-cyan-50/95">おすすめ ・ スコアカードPNG付きで 𝕏 などに投稿</span>
+                </button>
+                <button onclick="shareOnX()" class="w-full py-2.5 rounded-xl bg-black border border-slate-600 text-white font-bold text-[11px] flex items-center justify-center gap-2 active:scale-95 transition-transform"><i class="fa-brands fa-x-twitter text-sm"></i> 𝕏でシェア <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300">テキストのみ ・ 画像なし</span></button>
+                <p class="text-center text-[9px] leading-relaxed text-slate-400 -mt-0.5">上のボタンは画像付き、下の 𝕏 ボタンは文字だけの投稿です</p>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="copyResultText()" class="py-2 rounded-xl bg-slate-800 text-[10px] font-bold text-cyan-300 active:scale-95 transition-transform"><i class="fa-regular fa-copy"></i> 投稿文をコピー</button>
+                    <button onclick="closeResultModal(); resetGame();" class="py-2 rounded-xl bg-slate-800 border border-cyan-500/40 text-[10px] font-bold text-white active:scale-95 transition-transform"><i class="fa-solid fa-play"></i> もう1プレイ</button>
                 </div>
             </div>
-
-            <!-- リザルト画面用 広告枠 -->
-            <div id="ad-slot-result" class="mt-3 w-full min-h-[60px] flex flex-col items-center justify-center rounded-2xl bg-slate-950/70 border border-slate-800/80 p-1.5 overflow-hidden flex-shrink-0">
+            <div id="ad-slot-result" class="mt-3 flex justify-center relative z-10">
 <!-- admax -->
 <script src="https://adm.shinobi.jp/s/4107c007bc1c0bb67e95ca371e45a997"></script>
 <!-- admax -->
@@ -342,7 +395,65 @@
         </div>
     </div>
 
-    <!-- DARTS PASS（戦績＆BGMサウンドトラック＆着せ替え解放モーダル） -->
+    <!-- サイバー・スコアカード画像プレビューモーダル -->
+    <div id="scoreCardModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[60] hidden flex items-center justify-center p-3">
+        <div class="w-full max-w-md bg-slate-900 rounded-3xl neon-border-cyan p-4 relative flex flex-col max-h-[92dvh] overflow-y-auto">
+            <button onclick="closeScoreCardModal()" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+            <div class="flex items-center gap-2 mb-2.5 mt-0.5">
+                <i class="fa-solid fa-id-badge text-lg text-cyan-400"></i>
+                <div>
+                    <h3 class="font-orbitron font-black text-sm text-white leading-tight">CYBER SCORE CARD</h3>
+                    <p class="text-[9px] text-slate-400 leading-tight">画像付きでシェアする用のPNGカード（スマホは長押し保存もOK）</p>
+                </div>
+            </div>
+            <div class="bg-slate-950 rounded-2xl p-1.5 border border-slate-800 mb-3">
+                <img id="scoreCardPreviewImg" alt="NEO DARTS RUSH Score Card" class="w-full h-auto rounded-xl border border-cyan-500/40 shadow-lg block">
+            </div>
+
+            <!-- 一番目立つ：画像付きシェア -->
+            <button id="btnShareCardPrimary" onclick="shareScoreCardImage()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-fuchsia-600 text-white font-black text-[14px] flex flex-col items-center justify-center gap-0.5 shadow-lg shadow-fuchsia-600/50 ring-2 ring-cyan-300/70 active:scale-[0.98] transition-transform">
+                <span class="flex items-center gap-2"><i class="fa-solid fa-share-nodes text-base"></i> 画像付きでシェア（Xなど）</span>
+                <span id="sharePrimarySub" class="text-[9px] font-bold text-cyan-50/95">タップでシェアシートが開きます</span>
+            </button>
+
+            <!-- 3ステップ案内：対応状況で文言が切り替わる -->
+            <div class="mt-3 bg-slate-950/90 border border-cyan-500/30 rounded-2xl p-3">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] font-black text-white"><i class="fa-solid fa-list-check text-cyan-400 mr-1"></i>シェアの手順</span>
+                    <span id="shareSupportBadge" class="text-[8px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap">確認中…</span>
+                </div>
+                <p id="shareSupportNote" class="text-[10px] leading-relaxed text-slate-300 mb-2.5"></p>
+                <ol class="space-y-2">
+                    <li class="flex gap-2"><span class="flex-shrink-0 w-5 h-5 rounded-full bg-cyan-500 text-white text-[10px] font-black flex items-center justify-center">1</span><span id="shareStep1" class="text-[11px] leading-relaxed text-slate-200 font-bold"></span></li>
+                    <li class="flex gap-2"><span class="flex-shrink-0 w-5 h-5 rounded-full bg-cyan-500 text-white text-[10px] font-black flex items-center justify-center">2</span><span id="shareStep2" class="text-[11px] leading-relaxed text-slate-200 font-bold"></span></li>
+                    <li class="flex gap-2"><span class="flex-shrink-0 w-5 h-5 rounded-full bg-fuchsia-500 text-white text-[10px] font-black flex items-center justify-center">3</span><span id="shareStep3" class="text-[11px] leading-relaxed text-slate-200 font-bold"></span></li>
+                </ol>
+            </div>
+
+            <!-- PNG保存後の次の手順（トーストだけでなくモーダル内に残る） -->
+            <div id="shareNextStepBox" class="hidden mt-3 bg-emerald-950/70 border border-emerald-500/50 rounded-2xl p-3">
+                <p class="text-[11px] font-black text-emerald-300 mb-1"><i class="fa-solid fa-circle-check mr-1"></i><span id="shareNextStepTitle">PNGを保存しました</span></p>
+                <p id="shareNextStepText" class="text-[11px] leading-relaxed text-emerald-100 mb-2.5">次は X の投稿画面を開いて、保存したPNGを添付してください。投稿文は下のボタンでコピーできます。</p>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="copyShareText()" class="py-2 rounded-xl bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-transform"><i class="fa-regular fa-copy"></i> 投稿文をコピー</button>
+                    <button onclick="openXComposeWithText()" class="py-2 rounded-xl bg-black border border-slate-500 text-white text-[10px] font-bold flex items-center justify-center gap-1 active:scale-95 transition-transform"><i class="fa-brands fa-x-twitter"></i> Xの投稿画面を開く</button>
+                </div>
+                <p class="text-[9px] text-emerald-200/80 mt-2 leading-relaxed">※ Xの投稿画面では画像は自動で付きません。保存したPNGを「メディアを追加」から添付してください。</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mt-3">
+                <button onclick="downloadScoreCard()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-300 font-bold text-[11px] flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                    <i class="fa-solid fa-download"></i> PNGだけ保存
+                </button>
+                <button onclick="copyShareText()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-[11px] flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                    <i class="fa-regular fa-copy"></i> 投稿文をコピー
+                </button>
+            </div>
+            <button onclick="closeScoreCardModal()" class="mt-2.5 w-full py-2 rounded-xl bg-slate-800/80 text-[10px] font-bold text-slate-300 active:scale-95 transition-transform">閉じる</button>
+        </div>
+    </div>
+
+    <!-- DARTS PASS（戦績＆デイリーミッション＆ヒートマップ＆BGM＆着せ替えモーダル） -->
     <div id="statsModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3">
         <div class="w-full max-w-sm bg-slate-900 rounded-3xl neon-border-pink p-4 relative max-h-[90dvh] overflow-y-auto">
             <button onclick="closeStatsModal()" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
@@ -350,8 +461,21 @@
                 <i class="fa-solid fa-id-card-clip text-xl text-fuchsia-400"></i>
                 <div>
                     <h3 class="font-orbitron font-black text-sm text-white leading-tight">DARTS PASS</h3>
-                    <p class="text-[9px] text-slate-400 leading-tight">マイ戦績・BGM解放・カスタム着せ替え</p>
+                    <p class="text-[9px] text-slate-400 leading-tight">マイ戦績・デイリー・着弾分析・カスタム</p>
                 </div>
+            </div>
+
+            <!-- デイリーミッション -->
+            <div class="mb-3.5 bg-slate-950/90 rounded-2xl p-2.5 border border-amber-500/35">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="font-orbitron font-bold text-[11px] text-amber-300"><i class="fa-solid fa-calendar-check mr-1"></i> DAILY MISSIONS</span>
+                    <span id="dailyDateBadge" class="text-[8px] font-orbitron font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40">----</span>
+                </div>
+                <div class="flex items-center justify-between text-[9px] text-slate-400 mb-2">
+                    <span id="dailyStreakText">🔥 連続達成: 0日 / 累計: 0回</span>
+                    <span class="text-fuchsia-300 font-bold">全達成で限定スキン解放!</span>
+                </div>
+                <div id="dailyMissionsList" class="space-y-1.5"></div>
             </div>
 
             <div class="space-y-1.5 text-xs mb-3.5">
@@ -363,6 +487,25 @@
                 <div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex justify-between items-center"><span class="text-slate-400 font-bold">🦅 EAGLE'S EYE ハイスコア</span><span id="statHighEaglesEye" class="font-orbitron font-black text-sm text-amber-300">0</span></div>
                 <div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex justify-between items-center"><span class="text-slate-400 font-bold">⚡ 道場 クリア数</span><span id="statCheckoutClears" class="font-orbitron font-black text-sm text-purple-400">0回</span></div>
                 <div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex justify-between items-center"><span class="text-slate-400 font-bold">🎯 通算BULL / 🏅 アワード</span><span id="statTotalBulls" class="font-orbitron font-black text-sm text-cyan-300">0回 / 0回</span></div>
+            </div>
+
+            <!-- 着弾ヒートマップ分析（直近50投） -->
+            <div class="border-t border-slate-800 pt-3 mb-3.5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-orbitron font-bold text-xs text-emerald-300"><i class="fa-solid fa-crosshairs mr-1"></i> THROW HEATMAP</span>
+                    <button type="button" onclick="resetThrowHistory()" class="text-[9px] font-bold px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 active:scale-95 transition">履歴リセット</button>
+                </div>
+                <div class="bg-slate-950/90 rounded-2xl p-2.5 border border-emerald-500/30 flex flex-col items-center">
+                    <canvas id="heatmapCanvas" width="220" height="220" class="w-[200px] h-[200px] rounded-full"></canvas>
+                    <div class="w-full mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px]">
+                        <div>
+                            <span class="text-slate-400 font-bold">グルーピング精度: </span>
+                            <span id="heatmapRankBadge" class="font-orbitron font-black text-cyan-300">-</span>
+                        </div>
+                        <span id="heatmapCountLabel" class="font-orbitron text-[9px] text-slate-400">0 / 50 DARTS</span>
+                    </div>
+                    <p id="heatmapDiagnosis" class="w-full text-[10px] font-bold text-emerald-200 mt-1 text-left">ダーツを投げると着弾傾向を自動分析します。</p>
+                </div>
             </div>
 
             <!-- ダーツフライト＆レーザー軌跡（アワード 0 / 5 / 15 / 30回解放） -->
@@ -383,16 +526,140 @@
                 <div class="space-y-1.5" id="bgmSelectorList"></div>
             </div>
 
-            <!-- 着せ替えテーマ（BULL 50 / 100 / 200回解放） -->
+            <!-- 着せ替えテーマ（BULL 50 / 100 / 200回 ＆ デイリー解放） -->
             <div class="border-t border-slate-800 pt-3">
                 <div class="flex items-center justify-between mb-2">
                     <span class="font-orbitron font-bold text-xs text-cyan-300"><i class="fa-solid fa-palette mr-1"></i> BOARD SKIN</span>
-                    <span class="text-[9px] text-amber-300 font-bold">BULL 50/100/200回で解放</span>
+                    <span class="text-[9px] text-amber-300 font-bold">BULL / デイリーで解放</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5" id="skinSelectorGrid"></div>
             </div>
 
             <button onclick="closeStatsModal()" class="mt-4 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-white active:scale-95 transition-transform">閉じる</button>
+        </div>
+    </div>
+
+
+    <!-- 遊び方チュートリアル（5ステップ / 初回のみ自動表示） -->
+    <div id="tutorialModal" onclick="if(event.target===this)closeTutorial(event)" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[120] hidden flex items-center justify-center p-3">
+        <div class="w-full max-w-md bg-slate-900 rounded-3xl neon-border-cyan p-4 relative flex flex-col max-h-[92dvh] overflow-y-auto">
+            <button type="button" onclick="closeTutorial(event)" aria-label="チュートリアルを閉じる" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center active:scale-95 transition-transform z-10"><i class="fa-solid fa-xmark text-sm"></i></button>
+
+            <div class="flex items-center gap-2 pr-10">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-fuchsia-600 flex items-center justify-center flex-shrink-0 shadow shadow-amber-500/30">
+                    <i class="fa-solid fa-book-open text-white text-sm"></i>
+                </div>
+                <div>
+                    <h2 class="font-orbitron font-black text-base text-white leading-tight">HOW TO PLAY</h2>
+                    <p class="text-[10px] font-bold text-amber-300 leading-tight">遊び方チュートリアル</p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between mt-3 mb-2">
+                <span id="tutStepLabel" class="text-[10px] font-orbitron font-bold text-cyan-300">STEP 1 / 5 ・ 投げ方</span>
+                <div class="flex items-center gap-1.5" role="tablist" aria-label="チュートリアルのステップ">
+                    <button type="button" id="tutDot0" onclick="goToTutorialStep(0)" aria-label="ステップ1: 投げ方" class="tut-dot w-6 h-2.5 rounded-full bg-cyan-400"></button>
+                    <button type="button" id="tutDot1" onclick="goToTutorialStep(1)" aria-label="ステップ2: 3投で1ラウンド" class="tut-dot w-2.5 h-2.5 rounded-full bg-slate-700"></button>
+                    <button type="button" id="tutDot2" onclick="goToTutorialStep(2)" aria-label="ステップ3: 9モード" class="tut-dot w-2.5 h-2.5 rounded-full bg-slate-700"></button>
+                    <button type="button" id="tutDot3" onclick="goToTutorialStep(3)" aria-label="ステップ4: 記録" class="tut-dot w-2.5 h-2.5 rounded-full bg-slate-700"></button>
+                    <button type="button" id="tutDot4" onclick="goToTutorialStep(4)" aria-label="ステップ5: ご褒美" class="tut-dot w-2.5 h-2.5 rounded-full bg-slate-700"></button>
+                </div>
+            </div>
+
+            <div id="tutorialSteps" class="flex-1">
+                <!-- STEP 1: 投げ方 -->
+                <section class="tut-step" data-step="0">
+                    <h3 class="font-black text-white text-sm mb-1"><i class="fa-solid fa-hand-pointer text-cyan-400 mr-1"></i>投げ方は2通り</h3>
+                    <p class="text-[11px] text-slate-300 leading-relaxed mb-2.5">ボードを狙ってダーツを投げるだけ。操作は<strong class="text-white">スワイプ</strong>と<strong class="text-white">タップ（タイミング）</strong>の2種類で、右上のボタンでいつでも切り替えられます。</p>
+                    <div class="flex items-center justify-center gap-3 bg-slate-950/90 border border-slate-800 rounded-2xl py-3 mb-2.5" aria-hidden="true">
+                        <div class="relative w-16 h-16 rounded-full border-2 border-cyan-500/50 flex items-center justify-center">
+                            <div class="w-7 h-7 rounded-full bg-rose-500/80 flex items-center justify-center"><div class="w-3 h-3 rounded-full bg-amber-400"></div></div>
+                            <div class="tut-crosshair absolute w-5 h-5 rounded-full border-2 border-cyan-300"></div>
+                        </div>
+                        <div class="flex flex-col items-center text-cyan-300">
+                            <i class="fa-solid fa-arrow-up tut-swipe-arrow text-xl"></i>
+                            <span class="text-[9px] font-bold text-slate-400 mt-1">SWIPE UP!</span>
+                        </div>
+                        <div class="text-[10px] font-bold text-slate-300 leading-relaxed">触れて狙う<br>上へスワイプ<br>離して投擲！</div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-2.5">
+                            <p class="text-[11px] font-black text-cyan-300 mb-0.5"><i class="fa-solid fa-hand-pointer mr-1"></i>スワイプ（初期設定・おすすめ）</p>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">狙いたい場所に触れて照準を合わせ、そのまま<strong class="text-white">上へスワイプして離す</strong>とダーツが飛びます。軽くタップしただけでも、触れた場所へ投げられます。ボード外周の数字を触ると、その数字にロックオンします。</p>
+                        </div>
+                        <div class="bg-slate-950/90 border border-fuchsia-500/30 rounded-xl p-2.5">
+                            <p class="text-[11px] font-black text-fuchsia-300 mb-0.5"><i class="fa-solid fa-crosshairs mr-1"></i>タップ（タイミング）</p>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">右上の「スワイプ」ボタンで切り替え。動くレーザーを<strong class="text-white">1回目のタップで縦、2回目で横</strong>に止めると、交わった場所にダーツが飛びます。精密に狙いたい人向けです。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STEP 2: 3投で1ラウンド -->
+                <section class="tut-step hidden" data-step="1">
+                    <h3 class="font-black text-white text-sm mb-1"><i class="fa-solid fa-rotate text-cyan-400 mr-1"></i>3投で1ラウンド</h3>
+                    <p class="text-[11px] text-slate-300 leading-relaxed mb-2.5">ダーツの基本単位は<strong class="text-white">1ラウンド＝3投</strong>。投げるたびに、画面上部のスロットへ結果が入っていきます。</p>
+                    <div class="grid grid-cols-3 gap-1.5 mb-1" aria-hidden="true">
+                        <div class="bg-slate-950 border border-cyan-500/50 rounded-lg py-1.5 flex flex-col items-center"><span class="text-[8px] text-slate-500 font-orbitron">1st</span><span class="font-orbitron font-bold text-[11px] text-cyan-300">T20</span></div>
+                        <div class="bg-slate-950 border border-cyan-500/50 rounded-lg py-1.5 flex flex-col items-center"><span class="text-[8px] text-slate-500 font-orbitron">2nd</span><span class="font-orbitron font-bold text-[11px] text-amber-400">BULL</span></div>
+                        <div class="bg-slate-950 border border-cyan-500/50 rounded-lg py-1.5 flex flex-col items-center"><span class="text-[8px] text-slate-500 font-orbitron">3rd</span><span class="font-orbitron font-bold text-[11px] text-cyan-300">20</span></div>
+                    </div>
+                    <p class="text-center text-[10px] font-bold text-slate-400 mb-2.5"><i class="fa-solid fa-arrow-down mr-1"></i>3投そろうとラウンド集計＆アワード判定</p>
+                    <div class="space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-trophy text-amber-400 mt-0.5 flex-shrink-0"></i><p>3投の合計や組み合わせで <strong class="text-white">HAT TRICK</strong>（ブル3連発）や <strong class="text-white">TON 80</strong>（180点）などのアワードが発生します。</p></div>
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-users text-cyan-400 mt-0.5 flex-shrink-0"></i><p>01やクリケットの対戦モードでは、3投終わると<strong class="text-white">相手のターン</strong>に交代します。</p></div>
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-rotate-left text-amber-400 mt-0.5 flex-shrink-0"></i><p>誤って投げたときは、ボード右側の<strong class="text-white">「1投取消」</strong>で直前の1投だけ戻せます（ラウンドが進む前まで・何投でも連続OK）。最初からやり直すときは右上の<strong class="text-white">「リトライ」</strong>です。</p></div>
+                    </div>
+                </section>
+
+                <!-- STEP 3: 9モード -->
+                <section class="tut-step hidden" data-step="2">
+                    <h3 class="font-black text-white text-sm mb-1"><i class="fa-solid fa-layer-group text-cyan-400 mr-1"></i>9つのモード</h3>
+                    <p class="text-[11px] text-slate-300 leading-relaxed mb-2.5">画面上部のタブで切り替え。<strong class="text-white">モードを変えると、画面上のヒント欄にそのモードのルールが表示されます。</strong></p>
+                    <div class="grid grid-cols-2 gap-1.5 text-[10px] leading-snug">
+                        <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-2"><p class="font-black text-amber-300 text-[11px]"><i class="fa-solid fa-bolt mr-1"></i>RUSH</p><p class="text-slate-300">60秒間ブルを狙い続けるタイムアタック。コンボでFEVER倍率アップ、インブル3連発で+5秒。</p></div>
+                        <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-2"><p class="font-black text-cyan-300 text-[11px]"><i class="fa-solid fa-chart-line mr-1"></i>C-UP</p><p class="text-slate-300">COUNT-UP。8ラウンド×3投の合計点を競う基本モード。ブルは50点。</p></div>
+                        <div class="bg-slate-950/90 border border-fuchsia-500/30 rounded-xl p-2"><p class="font-black text-fuchsia-300 text-[11px]"><i class="fa-solid fa-crosshairs mr-1"></i>01</p><p class="text-slate-300">501／701をちょうど0にする定番ルール。オーバーするとバーストで無効に。</p></div>
+                        <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-2"><p class="font-black text-emerald-300 text-[11px]"><i class="fa-solid fa-shield-halved mr-1"></i>CRK</p><p class="text-slate-300">クリケット。20〜15とブルを3マークでOPENしていく陣取りゲーム。</p></div>
+                        <div class="bg-slate-950/90 border border-rose-500/30 rounded-xl p-2"><p class="font-black text-rose-300 text-[11px]"><i class="fa-solid fa-robot mr-1"></i>CPU</p><p class="text-slate-300">VS CPU対戦。種目（501／701／クリケット）と強さLv.1〜4を切り替え可能。</p></div>
+                        <div class="bg-slate-950/90 border border-fuchsia-500/30 rounded-xl p-2"><p class="font-black text-fuchsia-300 text-[11px]"><i class="fa-solid fa-users mr-1"></i>2P対戦</p><p class="text-slate-300">ローカル2人対戦。1台を交互に渡して501／701／クリケットで対決。名前も変更できます。</p></div>
+                        <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-2"><p class="font-black text-amber-300 text-[11px]"><i class="fa-solid fa-crown mr-1"></i>BOSS</p><p class="text-slate-300">5ステージのボスを連続で倒すサバイバル。勝つごとに相手が強くなる。</p></div>
+                        <div class="bg-slate-950/90 border border-orange-500/30 rounded-xl p-2"><p class="font-black text-orange-300 text-[11px]"><i class="fa-solid fa-bomb mr-1"></i>PARTY</p><p class="text-slate-300">HALF-IT（的を外すとスコア半減）と EAGLE'S EYE（ブルだけが得点）の2種。</p></div>
+                        <div class="bg-slate-950/90 border border-purple-500/30 rounded-xl p-2"><p class="font-black text-purple-300 text-[11px]"><i class="fa-solid fa-flag-checkered mr-1"></i>道場</p><p class="text-slate-300">チェックアウト道場。出題された点数を3投以内にちょうど上がる練習・全5問。</p></div>
+                    </div>
+                </section>
+
+                <!-- STEP 4: 記録 -->
+                <section class="tut-step hidden" data-step="3">
+                    <h3 class="font-black text-white text-sm mb-1"><i class="fa-solid fa-chart-simple text-cyan-400 mr-1"></i>記録は自動で残ります</h3>
+                    <p class="text-[11px] text-slate-300 leading-relaxed mb-2.5">遊ぶたびに戦績がたまっていきます。確認はボード左上の<strong class="text-amber-300">PASSボタン（DARTS PASS）</strong>から。</p>
+                    <div class="space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
+                        <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-trophy text-amber-400 mt-0.5 flex-shrink-0"></i><p><strong class="text-white">ハイスコア＆戦績</strong> — RUSH、C-UP、HALF-ITなどのモード別ベスト、CPU勝利数、BOSS到達ステージ、道場クリア数を記録。</p></div>
+                        <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-crosshairs text-emerald-400 mt-0.5 flex-shrink-0"></i><p><strong class="text-white">着弾ヒートマップ</strong> — 直近50投の着弾傾向を自動分析。グルーピング精度と診断コメントでクセが分かります。</p></div>
+                        <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-2.5 flex gap-2"><i class="fa-regular fa-image text-cyan-400 mt-0.5 flex-shrink-0"></i><p><strong class="text-white">スコアカードPNG</strong> — ゲーム終了後のリザルトで「画像付きでシェア」を押すと、スコアと着弾盤面入りの画像を作成。スマホはシェアシートからXなどを選んで、PCはPNGを保存して投稿に添付してシェアできます。リザルトの「𝕏でシェア」はテキストのみです。</p></div>
+                        <div class="bg-slate-950/90 border border-fuchsia-500/30 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-calendar-check text-fuchsia-400 mt-0.5 flex-shrink-0"></i><p><strong class="text-white">デイリーミッション</strong> — 毎日3つのお題が出ます。PASS画面で進捗を確認できます。</p></div>
+                    </div>
+                </section>
+
+                <!-- STEP 5: ご褒美 -->
+                <section class="tut-step hidden" data-step="4">
+                    <h3 class="font-black text-white text-sm mb-1"><i class="fa-solid fa-gift text-amber-400 mr-1"></i>遊ぶほど、ご褒美が解放</h3>
+                    <p class="text-[11px] text-slate-300 leading-relaxed mb-2.5">実績を重ねると見た目やBGMが増えていきます。着せ替えはすべて<strong class="text-amber-300">DARTS PASS</strong>から。</p>
+                    <div class="space-y-1.5 text-[11px] text-slate-300 leading-relaxed">
+                        <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-palette text-cyan-400 mt-0.5 flex-shrink-0"></i><p><strong class="text-white">ボードスキン</strong> — 通算ブル50／100／200回や、デイリーミッション全達成の累計で新しい盤面テーマを解放。</p></div>
+                        <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-jet-fighter-up text-amber-400 mt-0.5 flex-shrink-0"></i><p><strong class="text-white">フライト＆レーザートレイル</strong> — アワード累計5／15／30回で、ダーツの軌跡と形が進化。</p></div>
+                        <div class="bg-slate-950/90 border border-fuchsia-500/30 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-music text-fuchsia-400 mt-0.5 flex-shrink-0"></i><p><strong class="text-white">BGM</strong> — VS CPUで5勝／10勝すると新曲を解放。右上のBGMボタンやPASS画面で切り替えられます。</p></div>
+                        <div class="bg-slate-950/90 border border-rose-500/30 rounded-xl p-2.5 flex gap-2"><i class="fa-solid fa-medal text-rose-400 mt-0.5 flex-shrink-0"></i><p><strong class="text-white">称号＆レーティング</strong> — スコアに応じて称号とFLIGHT（レーティング）が変化。リザルトとスコアカードに表示されます。</p></div>
+                    </div>
+                    <p class="text-[11px] font-bold text-center text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl py-2 px-2 mt-2.5">まずは RUSH か C-UP で3投投げてみよう！</p>
+                </section>
+            </div>
+
+            <div class="flex items-center gap-1.5 mt-3.5">
+                <button type="button" id="tutPrevBtn" onclick="prevTutorialStep()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 active:scale-95 transition-transform invisible"><i class="fa-solid fa-chevron-left mr-1"></i>戻る</button>
+                <button type="button" onclick="closeTutorial(event)" class="flex-1 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-[11px] font-bold text-slate-400 active:scale-95 transition-transform">閉じる</button>
+                <button type="button" id="tutNextBtn" onclick="nextTutorialStep()" class="flex-[1.4] py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-fuchsia-600 text-[11px] font-bold text-white shadow-md shadow-fuchsia-600/20 active:scale-95 transition-transform">次へ<i class="fa-solid fa-chevron-right ml-1"></i></button>
+            </div>
+            <p class="text-center text-[9px] text-slate-500 mt-2">この遊び方は、右上の「遊び方」ボタンからいつでも見直せます</p>
         </div>
     </div>
 
@@ -403,12 +670,11 @@
     <div id="startScreen" class="fixed inset-0 bg-slate-950 z-[100] flex flex-col items-center justify-center p-4 transition-opacity duration-300 cursor-pointer overflow-y-auto">
         <div class="w-16 h-16 sm:w-20 sm:h-20 mb-4 sm:mb-6 rounded-3xl bg-gradient-to-br from-cyan-500 to-fuchsia-600 flex items-center justify-center shadow-[0_0_40px_rgba(0,243,255,0.4)] flex-shrink-0"><i class="fa-solid fa-bullseye text-white text-4xl sm:text-5xl"></i></div>
         <h1 class="font-orbitron font-black text-4xl sm:text-5xl text-center tracking-wider bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400 bg-clip-text text-transparent mb-2 leading-tight">NEO DARTS<br>RUSH</h1>
-        <p class="text-cyan-400 font-orbitron font-bold text-sm mb-6 sm:mb-8 tracking-widest text-center">VER 3.1.2 // ALL-STAR CYBER EDITION</p>
+        <p class="text-cyan-400 font-orbitron font-bold text-sm mb-6 sm:mb-8 tracking-widest text-center">VER 3.5.0 // ALL-STAR CYBER EDITION</p>
         <button id="btnTapToStart" type="button" onclick="startGameFromSplash(event)" class="relative z-50 py-3.5 sm:py-4 px-12 sm:px-14 rounded-full bg-gradient-to-r from-cyan-600 to-fuchsia-600 text-lg sm:text-xl font-bold text-white shadow-[0_0_20px_rgba(255,0,127,0.5)] active:scale-95 transition-transform animate-pulse border border-white/20 flex-shrink-0">TAP TO START</button>
+        <button id="btnTutorialSplash" type="button" onclick="openTutorial(event)" ontouchend="openTutorial(event)" class="relative z-50 mt-3 py-2.5 px-8 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-amber-400/60 text-amber-200 text-sm font-bold shadow-lg active:scale-95 transition-transform flex-shrink-0"><i class="fa-solid fa-book-open mr-1.5"></i>遊び方を見る</button>
         <p class="text-slate-400 text-xs mt-5 sm:mt-6 font-bold"><i class="fa-solid fa-headphones"></i> 音声＆英語ボイスオン推奨</p>
-
-        <!-- スタート画面用 広告枠（広告タップ時のゲーム誤開始防止付き） -->
-        <div id="ad-slot-start" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" class="relative z-10 mt-5 w-full max-w-[340px] min-h-[54px] flex flex-col items-center justify-center rounded-2xl bg-slate-900/75 border border-slate-800/90 p-1.5 overflow-hidden cursor-default flex-shrink-0">
+        <div id="ad-slot-start" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" class="mt-4 flex justify-center relative z-10">
 <!-- admax -->
 <script src="https://adm.shinobi.jp/s/4107c007bc1c0bb67e95ca371e45a997"></script>
 <!-- admax -->
@@ -419,7 +685,7 @@
         const GAME_PUBLIC_URL = "https://kisaragiranka.github.io/NeoDartsRushGame/";
 
         // ==========================================
-        // スタート画面ハンドラ（多重発火防止・広告枠誤タップ防止・非同期音声安全化）
+        // スタート画面ハンドラ（多重発火防止・広告タップ保護・非同期音声安全化）
         // ==========================================
         let hasGameStarted = false;
         function bindSplashEvents() {
@@ -430,7 +696,7 @@
             const startScreen = document.getElementById('startScreen');
 
             const onSplashInteract = (e) => {
-                if (e && e.target && e.target.closest && e.target.closest('#ad-slot-start')) {
+                if (e && e.target && e.target.closest && e.target.closest('#ad-slot-start, #btnTutorialSplash, #tutorialModal')) {
                     return;
                 }
                 startGameFromSplash(e);
@@ -447,7 +713,7 @@
         }
 
         function startGameFromSplash(e) {
-            if (e && e.target && e.target.closest && e.target.closest('#ad-slot-start')) {
+            if (e && e.target && e.target.closest && e.target.closest('#ad-slot-start, #btnTutorialSplash, #tutorialModal')) {
                 return;
             }
             if (e) {
@@ -463,13 +729,13 @@
                 splash.style.opacity = '0';
                 setTimeout(() => {
                     splash.style.display = 'none';
-                    resizeCanvas();
+                    try { resizeCanvas(); } catch (err) {}
                 }, 350);
             }
 
             try {
                 resizeCanvas();
-                setTimeout(resizeCanvas, 60);
+                setTimeout(() => { try { resizeCanvas(); } catch (err) {} }, 60);
             } catch (err) {}
 
             try {
@@ -665,6 +931,157 @@
                 innerBullStroke: '#6ee7b7',
                 crosshair: '#34d399',
                 crosshairCenter: '#ffffff'
+            },
+            GALAXY_NEBULA: {
+                id: 'GALAXY_NEBULA',
+                name: 'GALAXY NEBULA',
+                desc: 'デイリー全達成限定・星雲仕様',
+                requiredBulls: 0,
+                requiredDailyCompletions: 1,
+                previewColors: ['#140826', '#a855f7', '#ec4899', '#fde047'],
+                bezelInner: '#1e0b36',
+                bezelMid: '#110622',
+                bezelOuter: '#060210',
+                bezelStroke: 'rgba(192, 132, 252, 0.8)',
+                feverStroke: '#f472b6',
+                segEven: '#140826',
+                segOdd: '#f3e8ff',
+                ringEven: '#ec4899',
+                ringOdd: '#8b5cf6',
+                outerEven: '#0e051c',
+                outerOdd: '#190a2e',
+                wireStroke: 'rgba(216, 180, 254, 0.45)',
+                numColor: '#fde047',
+                outerBull: '#ec4899',
+                innerBull: '#1e0b36',
+                innerBullStroke: '#fde047',
+                crosshair: '#e879f9',
+                crosshairCenter: '#fde047'
+            }
+        };
+
+        // ==========================================
+        // デイリーミッション定義＆管理システム
+        // ==========================================
+        const DAILY_MISSION_POOL = [
+            { id: 'BULL_10', type: 'BULL', target: 10, label: 'BULLに10本命中させる', icon: 'fa-bullseye' },
+            { id: 'T20_3', type: 'T20', target: 3, label: 'TRIPLE 20に3回命中させる', icon: 'fa-bolt' },
+            { id: 'AWARD_2', type: 'AWARD', target: 2, label: 'ラウンドアワードを2回獲得', icon: 'fa-medal' },
+            { id: 'CPU_WIN_1', type: 'CPU_WIN', target: 1, label: 'VS CPU / BOSSで1勝する', icon: 'fa-robot' },
+            { id: 'FINISH_ARCADE_1', type: 'FINISH_ARCADE', target: 1, label: 'RUSHまたはC-UPを1回完走', icon: 'fa-flag-checkered' },
+            { id: 'THROW_30', type: 'THROW', target: 30, label: 'ダーツを合計30本投げる', icon: 'fa-location-arrow' },
+            { id: 'COMBO_3', type: 'COMBO', target: 3, label: '3コンボ以上を達成する', icon: 'fa-fire' }
+        ];
+
+        const DailyMissionManager = {
+            getTodayKey() {
+                const d = new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            },
+            getYesterdayKey() {
+                const d = new Date();
+                d.setDate(d.getDate() - 1);
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            },
+            selectDailyMissionsForDate(dateStr) {
+                let seed = 0;
+                for (let i = 0; i < dateStr.length; i++) {
+                    seed = ((seed * 31) + dateStr.charCodeAt(i)) >>> 0;
+                }
+                const pool = [...DAILY_MISSION_POOL];
+                const chosen = [];
+                for (let i = 0; i < 3 && pool.length > 0; i++) {
+                    seed = (seed * 1664525 + 1013904223) >>> 0;
+                    const idx = seed % pool.length;
+                    const picked = pool.splice(idx, 1)[0];
+                    chosen.push({ id: picked.id, progress: 0, completed: false });
+                }
+                return chosen;
+            },
+            ensureToday() {
+                const today = this.getTodayKey();
+                if (!PersistentStats.daily || PersistentStats.daily.date !== today || !Array.isArray(PersistentStats.daily.missions) || PersistentStats.daily.missions.length !== 3) {
+                    PersistentStats.daily = {
+                        date: today,
+                        missions: this.selectDailyMissionsForDate(today),
+                        allCompletedToday: false
+                    };
+                    PersistentStats.save();
+                }
+            },
+            recordProgress(type, amount = 1) {
+                this.ensureToday();
+                let changed = false;
+                let completedMission = null;
+
+                PersistentStats.daily.missions.forEach(m => {
+                    if (m.completed) return;
+                    const def = DAILY_MISSION_POOL.find(p => p.id === m.id);
+                    if (!def || def.type !== type) return;
+                    m.progress = Math.min(def.target, (m.progress || 0) + amount);
+                    changed = true;
+                    if (m.progress >= def.target) {
+                        m.completed = true;
+                        completedMission = def;
+                    }
+                });
+
+                if (changed) {
+                    this.checkAllCompleted(completedMission);
+                    PersistentStats.save();
+                }
+            },
+            recordCombo(comboCount) {
+                this.ensureToday();
+                let changed = false;
+                let completedMission = null;
+
+                PersistentStats.daily.missions.forEach(m => {
+                    if (m.completed) return;
+                    const def = DAILY_MISSION_POOL.find(p => p.id === m.id);
+                    if (!def || def.type !== 'COMBO') return;
+                    if (comboCount > (m.progress || 0)) {
+                        m.progress = Math.min(def.target, comboCount);
+                        changed = true;
+                        if (m.progress >= def.target) {
+                            m.completed = true;
+                            completedMission = def;
+                        }
+                    }
+                });
+
+                if (changed) {
+                    this.checkAllCompleted(completedMission);
+                    PersistentStats.save();
+                }
+            },
+            checkAllCompleted(completedMission) {
+                const allDone = PersistentStats.daily.missions.every(m => m.completed);
+                if (allDone && !PersistentStats.daily.allCompletedToday) {
+                    PersistentStats.daily.allCompletedToday = true;
+                    const today = this.getTodayKey();
+                    const yesterday = this.getYesterdayKey();
+                    PersistentStats.dailyTotalCompletions = (PersistentStats.dailyTotalCompletions || 0) + 1;
+                    if (PersistentStats.lastCompletedDate === yesterday) {
+                        PersistentStats.dailyStreak = (PersistentStats.dailyStreak || 0) + 1;
+                    } else if (PersistentStats.lastCompletedDate !== today) {
+                        PersistentStats.dailyStreak = 1;
+                    }
+                    PersistentStats.lastCompletedDate = today;
+                    PersistentStats.syncUnlocks(false);
+                    SoundEngine.playFanfare();
+                    triggerAwardBanner('DAILY COMPLETE!!', '本日のミッション全達成！');
+                    showToast('🎉 本日のデイリーミッション全達成！');
+                } else if (completedMission) {
+                    SoundEngine.playAward();
+                    showToast(`✅ ミッション達成: ${completedMission.label}`);
+                }
             }
         };
 
@@ -1425,11 +1842,29 @@
             return GameState.mode === 'VS_CPU' || GameState.mode === 'BOSS';
         }
 
+        // ローカル2人対戦（Pass & Play）: P2の状態はCPU対戦用の相手フィールドを流用する
+        function is2PMatch() {
+            return GameState.mode === 'VS_2P';
+        }
+
+        function hasLiveOpponent() {
+            return GameState.cpuLevel > 0 || is2PMatch();
+        }
+
+        function isOpponentTurn() {
+            return GameState.isCpuTurn || GameState.isP2Turn;
+        }
+
+        function getOpponentDisplayName() {
+            return is2PMatch() ? (GameState.p2Name || 'PLAYER 2') : 'CPU';
+        }
+
         function isZeroOneRules() {
             return (
                 GameState.mode === '01' ||
                 (GameState.mode === 'VS_CPU' && (GameState.cpuGameType === '501' || GameState.cpuGameType === '701')) ||
-                (GameState.mode === 'BOSS' && (GameState.bossGameType === '501' || GameState.bossGameType === '301'))
+                (GameState.mode === 'BOSS' && (GameState.bossGameType === '501' || GameState.bossGameType === '301')) ||
+                (GameState.mode === 'VS_2P' && (GameState.p2GameType === '501' || GameState.p2GameType === '701'))
             );
         }
 
@@ -1437,13 +1872,15 @@
             return (
                 GameState.mode === 'CRICKET' ||
                 (GameState.mode === 'VS_CPU' && GameState.cpuGameType === 'CRICKET') ||
-                (GameState.mode === 'BOSS' && GameState.bossGameType === 'CRICKET')
+                (GameState.mode === 'BOSS' && GameState.bossGameType === 'CRICKET') ||
+                (GameState.mode === 'VS_2P' && GameState.p2GameType === 'CRICKET')
             );
         }
 
         function getActive01StartScore() {
             if (GameState.mode === 'VS_CPU') return GameState.cpuGameType === '701' ? 701 : 501;
             if (GameState.mode === 'BOSS') return GameState.bossGameType === '301' ? 301 : 501;
+            if (GameState.mode === 'VS_2P') return GameState.p2GameType === '701' ? 701 : 501;
             return GameState.zeroOneType || 501;
         }
 
@@ -1537,6 +1974,10 @@
             mode: 'BULL_RUSH',
             zeroOneType: 501,
             cpuGameType: '501',
+            p2GameType: '501',
+            p1Name: 'PLAYER 1',
+            p2Name: 'PLAYER 2',
+            isP2Turn: false,
             cpuBattleLevel: 2,
             bossStage: 1,
             bossGameType: '501',
@@ -1609,6 +2050,8 @@
 
             flyingDart: null,
             landedDarts: [],
+            undoStack: [],
+            matchThrows: [],
             particles: [],
             floatingTexts: [],
             boardFlashColor: null,
@@ -1626,6 +2069,11 @@
             checkoutClears: 0,
             totalBulls: 0,
             totalAwards: 0,
+            throwHistory: [],
+            daily: null,
+            dailyTotalCompletions: 0,
+            dailyStreak: 0,
+            lastCompletedDate: '',
             selectedSkin: 'CYBER_NEON',
             unlockedSkins: ['CYBER_NEON'],
             selectedTrail: 'CYBER_CYAN',
@@ -1642,6 +2090,10 @@
                         if (typeof this.bossBestStage !== 'number') this.bossBestStage = parsed.bestSurvivalStage || 1;
                         if (typeof this.highHalfIt !== 'number') this.highHalfIt = 0;
                         if (typeof this.highEaglesEye !== 'number') this.highEaglesEye = 0;
+                        if (!Array.isArray(this.throwHistory)) this.throwHistory = [];
+                        if (typeof this.dailyTotalCompletions !== 'number') this.dailyTotalCompletions = 0;
+                        if (typeof this.dailyStreak !== 'number') this.dailyStreak = 0;
+                        if (typeof this.lastCompletedDate !== 'string') this.lastCompletedDate = '';
                         if (!Array.isArray(this.unlockedSkins)) this.unlockedSkins = ['CYBER_NEON'];
                         if (!Array.isArray(this.unlockedTrails)) this.unlockedTrails = ['CYBER_CYAN'];
                         this.syncUnlocks(true);
@@ -1657,6 +2109,7 @@
                         SoundEngine.trackIndex = this.selectedBgmIndex;
                     }
                 } catch (e) {}
+                DailyMissionManager.ensureToday();
             },
             save() {
                 try {
@@ -1666,7 +2119,9 @@
             syncUnlocks(silent = false) {
                 let newlyUnlocked = null;
                 Object.values(BOARD_SKINS).forEach(skin => {
-                    if (this.totalBulls >= skin.requiredBulls && !this.unlockedSkins.includes(skin.id)) {
+                    const meetsBull = !skin.requiredDailyCompletions && this.totalBulls >= skin.requiredBulls;
+                    const meetsDaily = skin.requiredDailyCompletions && (this.dailyTotalCompletions || 0) >= skin.requiredDailyCompletions;
+                    if ((meetsBull || meetsDaily) && !this.unlockedSkins.includes(skin.id)) {
                         this.unlockedSkins.push(skin.id);
                         newlyUnlocked = `🎨 新テーマ解放: ${skin.name}！`;
                     }
@@ -1686,12 +2141,14 @@
             },
             recordAwardEarned() {
                 this.totalAwards = (this.totalAwards || 0) + 1;
+                DailyMissionManager.recordProgress('AWARD', 1);
                 this.syncUnlocks(false);
                 this.save();
             },
             recordCpuWin() {
                 const prevWins = this.cpuWins || 0;
                 this.cpuWins = prevWins + 1;
+                DailyMissionManager.recordProgress('CPU_WIN', 1);
                 this.save();
 
                 let unlockedTrack = null;
@@ -1717,6 +2174,7 @@
         function registerBullHit() {
             GameState.bullCount++;
             PersistentStats.totalBulls++;
+            DailyMissionManager.recordProgress('BULL', 1);
             PersistentStats.syncUnlocks(false);
             PersistentStats.save();
         }
@@ -1737,6 +2195,162 @@
             }
             GameState.cpuTimers.forEach(t => clearTimeout(t));
             GameState.cpuTimers = [];
+        }
+
+        // ==========================================
+        // 1投取消し（Undo）: 投擲直前の状態スナップショット保存＆復元 (VER 3.5)
+        // ・人間の投擲（P1／2P対戦のP2）の直前にだけ積む。CPUの投擲は積まない
+        // ・ラウンド／ターン／LEGの境界を越えたらスタックを破棄する（境界側で clearUndoStack を呼ぶ）
+        // ==========================================
+        function captureUndoSnapshot() {
+            return {
+                score: GameState.score,
+                cpuScore: GameState.cpuScore,
+                round: GameState.round,
+                dartIndex: GameState.dartIndex,
+                roundHits: GameState.roundHits.map(h => ({ ...h })),
+                landedDarts: GameState.landedDarts.map(d => ({ ...d })),
+                checkoutRemaining: GameState.checkoutRemaining,
+                checkoutStartScore: GameState.checkoutStartScore,
+                cpuCheckoutRemaining: GameState.cpuCheckoutRemaining,
+                cpuCheckoutStartScore: GameState.cpuCheckoutStartScore,
+                cricketPlayerMarks: { ...GameState.cricketPlayerMarks },
+                cricketCpuMarks: { ...GameState.cricketCpuMarks },
+                cricketTotalMarks: GameState.cricketTotalMarks,
+                totalDartsThrown: GameState.totalDartsThrown,
+                legDartsThrown: GameState.legDartsThrown,
+                totalPointsEarned: GameState.totalPointsEarned,
+                bullCount: GameState.bullCount,
+                innerBullCount: GameState.innerBullCount,
+                combo: GameState.combo,
+                maxCombo: GameState.maxCombo,
+                feverMultiplier: GameState.feverMultiplier,
+                bonusNumber: GameState.bonusNumber,
+                halfItRoundTargetHits: GameState.halfItRoundTargetHits,
+                checkoutClearedCount: GameState.checkoutClearedCount,
+                checkoutStage: GameState.checkoutStage,
+                secretStep: GameState.secretStep,
+                secretMultiplier: GameState.secretMultiplier,
+                pendingSecretMultiplier: GameState.pendingSecretMultiplier,
+                secretTriggeredThisRound: GameState.secretTriggeredThisRound,
+                lockedOutNumber: GameState.lockedOutNumber,
+                timeLeft: GameState.timeLeft,
+                timerActive: GameState.timerActive,
+                awardsEarned: [...GameState.awardsEarned],
+                matchThrows: [...GameState.matchThrows],
+                isP2Turn: GameState.isP2Turn,
+                currentLeg: GameState.currentLeg,
+                playerLegsWon: GameState.playerLegsWon,
+                cpuLegsWon: GameState.cpuLegsWon,
+                matchWinner: GameState.matchWinner,
+                pTotalBulls: PersistentStats.totalBulls,
+                pTotalAwards: PersistentStats.totalAwards,
+                pCheckoutClears: PersistentStats.checkoutClears,
+                pThrowHistoryLength: PersistentStats.throwHistory.length,
+                pDaily: PersistentStats.daily ? JSON.parse(JSON.stringify(PersistentStats.daily)) : null,
+                pDailyTotalCompletions: PersistentStats.dailyTotalCompletions,
+                pDailyStreak: PersistentStats.dailyStreak,
+                pLastCompletedDate: PersistentStats.lastCompletedDate
+            };
+        }
+
+        function pushUndoSnapshot() {
+            GameState.undoStack.push(captureUndoSnapshot());
+            if (GameState.undoStack.length > 12) GameState.undoStack.shift();
+        }
+
+        function clearUndoStack() {
+            GameState.undoStack = [];
+        }
+
+        function canUndoLastDart() {
+            return GameState.undoStack.length > 0 && !GameState.isGameOver && !GameState.flyingDart && !GameState.isCpuTurn;
+        }
+
+        function updateUndoButton() {
+            const btn = document.getElementById('btnUndo');
+            if (!btn) return;
+            const canUndo = canUndoLastDart();
+            btn.disabled = !canUndo;
+            btn.classList.toggle('opacity-40', !canUndo);
+            btn.classList.toggle('active:scale-95', canUndo);
+            const label = document.getElementById('undoStateLabel');
+            if (label) label.textContent = canUndo ? `${GameState.dartIndex}投目` : 'UNDO';
+        }
+
+        function undoLastDart() {
+            if (GameState.isGameOver || GameState.flyingDart || GameState.isCpuTurn) return;
+            const snap = GameState.undoStack.pop();
+            if (!snap) {
+                showToast('取り消せる投擲がありません');
+                updateUndoButton();
+                return;
+            }
+            clearAllRoundTimers();
+
+            GameState.score = snap.score;
+            GameState.cpuScore = snap.cpuScore;
+            GameState.round = snap.round;
+            GameState.dartIndex = snap.dartIndex;
+            GameState.roundHits = snap.roundHits;
+            GameState.landedDarts = snap.landedDarts;
+            GameState.checkoutRemaining = snap.checkoutRemaining;
+            GameState.checkoutStartScore = snap.checkoutStartScore;
+            GameState.cpuCheckoutRemaining = snap.cpuCheckoutRemaining;
+            GameState.cpuCheckoutStartScore = snap.cpuCheckoutStartScore;
+            GameState.cricketPlayerMarks = snap.cricketPlayerMarks;
+            GameState.cricketCpuMarks = snap.cricketCpuMarks;
+            GameState.cricketTotalMarks = snap.cricketTotalMarks;
+            GameState.totalDartsThrown = snap.totalDartsThrown;
+            GameState.legDartsThrown = snap.legDartsThrown;
+            GameState.totalPointsEarned = snap.totalPointsEarned;
+            GameState.bullCount = snap.bullCount;
+            GameState.innerBullCount = snap.innerBullCount;
+            GameState.combo = snap.combo;
+            GameState.maxCombo = snap.maxCombo;
+            GameState.feverMultiplier = snap.feverMultiplier;
+            GameState.bonusNumber = snap.bonusNumber;
+            GameState.halfItRoundTargetHits = snap.halfItRoundTargetHits;
+            GameState.checkoutClearedCount = snap.checkoutClearedCount;
+            GameState.checkoutStage = snap.checkoutStage;
+            GameState.secretStep = snap.secretStep;
+            GameState.secretMultiplier = snap.secretMultiplier;
+            GameState.pendingSecretMultiplier = snap.pendingSecretMultiplier;
+            GameState.secretTriggeredThisRound = snap.secretTriggeredThisRound;
+            GameState.lockedOutNumber = snap.lockedOutNumber;
+            GameState.timeLeft = snap.timeLeft;
+            GameState.timerActive = snap.timerActive;
+            GameState.awardsEarned = snap.awardsEarned;
+            GameState.matchThrows = snap.matchThrows;
+            GameState.isP2Turn = snap.isP2Turn;
+            GameState.currentLeg = snap.currentLeg;
+            GameState.playerLegsWon = snap.playerLegsWon;
+            GameState.cpuLegsWon = snap.cpuLegsWon;
+            GameState.matchWinner = snap.matchWinner;
+
+            GameState.isRoundTransitioning = false;
+            GameState.isDragging = false;
+            GameState.flyingDart = null;
+            if (GameState.controlScheme === 'TIMING') GameState.timingPhase = 'HORIZONTAL';
+
+            PersistentStats.totalBulls = snap.pTotalBulls;
+            PersistentStats.totalAwards = snap.pTotalAwards;
+            PersistentStats.checkoutClears = snap.pCheckoutClears;
+            PersistentStats.throwHistory.length = snap.pThrowHistoryLength;
+            if (snap.pDaily) PersistentStats.daily = snap.pDaily;
+            PersistentStats.dailyTotalCompletions = snap.pDailyTotalCompletions;
+            PersistentStats.dailyStreak = snap.pDailyStreak;
+            PersistentStats.lastCompletedDate = snap.pLastCompletedDate;
+            PersistentStats.save();
+
+            const awardOverlay = document.getElementById('awardOverlay');
+            if (awardOverlay) awardOverlay.classList.add('hidden');
+            const quickBanner = document.getElementById('quickHitBanner');
+            if (quickBanner) quickBanner.classList.add('hidden');
+
+            try { SoundEngine.playModeChange(); } catch (err) {}
+            showToast('↩️ 1投取り消しました');
+            updateHUD();
         }
 
         // ==========================================
@@ -1907,7 +2521,7 @@
         }
 
         function isLegModeSupported() {
-            return (GameState.mode === '01' || GameState.mode === 'CRICKET' || GameState.mode === 'VS_CPU');
+            return (GameState.mode === '01' || GameState.mode === 'CRICKET' || GameState.mode === 'VS_CPU' || GameState.mode === 'VS_2P');
         }
 
         function getActiveCpuLevelForMode() {
@@ -1921,6 +2535,7 @@
 
         function initNextLegState() {
             clearAllRoundTimers();
+            clearUndoStack();
             GameState.cpuLevel = getActiveCpuLevelForMode();
             GameState.round = 1;
             GameState.dartIndex = 0;
@@ -1947,18 +2562,20 @@
                 GameState.cricketCpuMarks = { 20: 0, 19: 0, 18: 0, 17: 0, 16: 0, 15: 0, 25: 0 };
             }
 
-            const cpuThrowsFirst = (GameState.cpuLevel > 0 && GameState.currentLeg % 2 === 0);
+            const cpuThrowsFirst = (hasLiveOpponent() && GameState.currentLeg % 2 === 0);
             updateHUD();
 
             if (cpuThrowsFirst) {
-                startCpuTurn();
+                startOpponentTurn();
             }
         }
 
         function handleLegFinished(winner) {
             clearAllRoundTimers();
+            clearUndoStack();
             GameState.isRoundTransitioning = true;
             GameState.isCpuTurn = false;
+            GameState.isP2Turn = false;
 
             if (GameState.mode === 'BOSS') {
                 const boss = BOSS_STAGES[Math.min(BOSS_STAGES.length - 1, GameState.bossStage - 1)];
@@ -2033,7 +2650,15 @@
                 else if (GameState.cpuLegsWon > GameState.playerLegsWon) GameState.matchWinner = 'CPU';
                 else GameState.matchWinner = 'DRAW';
 
-                if (GameState.matchWinner === 'PLAYER') {
+                if (is2PMatch()) {
+                    if (GameState.matchWinner === 'PLAYER') {
+                        VoiceAnnouncer.speak("Player One wins the match!", true);
+                    } else if (GameState.matchWinner === 'CPU') {
+                        VoiceAnnouncer.speak("Player Two wins the match!", true);
+                    } else {
+                        VoiceAnnouncer.speak("Match Draw!", true);
+                    }
+                } else if (GameState.matchWinner === 'PLAYER') {
                     VoiceAnnouncer.speak("Game Shot! Match Won!", true);
                 } else if (GameState.matchWinner === 'CPU') {
                     VoiceAnnouncer.speak("Match Lost!", true);
@@ -2043,8 +2668,11 @@
                     const isPlayerWin = GameState.matchWinner === 'PLAYER';
                     if (isPlayerWin) SoundEngine.playFanfare();
                     else SoundEngine.playBust();
+                    const matchMainText = is2PMatch()
+                        ? (GameState.matchWinner === 'DRAW' ? 'MATCH DRAW' : `${GameState.matchWinner === 'PLAYER' ? GameState.p1Name : GameState.p2Name} MATCH WIN!!`)
+                        : (isPlayerWin ? 'MATCH WON!!' : GameState.matchWinner === 'CPU' ? 'MATCH LOST...' : 'MATCH DRAW');
                     triggerAwardBanner(
-                        isPlayerWin ? 'MATCH WON!!' : GameState.matchWinner === 'CPU' ? 'MATCH LOST...' : 'MATCH DRAW',
+                        matchMainText,
                         `FINAL LEG ${GameState.playerLegsWon} - ${GameState.cpuLegsWon} (${GameState.legFormat} LEG)`
                     );
                 }
@@ -2057,14 +2685,17 @@
 
             const completedLeg = GameState.currentLeg;
             GameState.currentLeg++;
-            const nextFirstThrower = (GameState.cpuLevel > 0 && GameState.currentLeg % 2 === 0) ? '次LEGはCPU先攻！' : '次LEGはプレイヤー先攻！';
+            const oppFirstNextLeg = hasLiveOpponent() && GameState.currentLeg % 2 === 0;
+            const nextFirstThrower = is2PMatch()
+                ? (oppFirstNextLeg ? `次LEGは${GameState.p2Name}先攻！` : `次LEGは${GameState.p1Name}先攻！`)
+                : (oppFirstNextLeg ? '次LEGはCPU先攻！' : '次LEGはプレイヤー先攻！');
 
             if (winner === 'PLAYER') {
                 SoundEngine.playLegWin();
-                triggerAwardBanner(`LEG ${completedLeg} WON!!`, `${GameState.playerLegsWon} - ${GameState.cpuLegsWon} / ${nextFirstThrower}`);
+                triggerAwardBanner(is2PMatch() ? `${GameState.p1Name} LEG WIN!!` : `LEG ${completedLeg} WON!!`, `${GameState.playerLegsWon} - ${GameState.cpuLegsWon} / ${nextFirstThrower}`);
             } else if (winner === 'CPU') {
                 SoundEngine.playBust();
-                triggerAwardBanner(`CPU LEG ${completedLeg} WON`, `${GameState.playerLegsWon} - ${GameState.cpuLegsWon} / ${nextFirstThrower}`);
+                triggerAwardBanner(is2PMatch() ? `${GameState.p2Name} LEG WIN!!` : `CPU LEG ${completedLeg} WON`, `${GameState.playerLegsWon} - ${GameState.cpuLegsWon} / ${nextFirstThrower}`);
             } else {
                 SoundEngine.playAward();
                 triggerAwardBanner(`LEG ${completedLeg} DRAW`, `${GameState.playerLegsWon} - ${GameState.cpuLegsWon} / ${nextFirstThrower}`);
@@ -2162,15 +2793,17 @@
         // ==========================================
         function onDartLanded(x, y) {
             try {
+                // 1投取消し用: 人間の投擲（CPUターン以外）の直前状態を保存する
+                if (!GameState.isCpuTurn && !GameState.isGameOver) pushUndoSnapshot();
                 if (GameState.controlScheme === 'TIMING') {
                     GameState.timingPhase = 'HORIZONTAL';
                 }
 
                 const hit = evaluateHit(x, y);
-                const dartColors = GameState.isCpuTurn ? ['#f43f5e', '#fb7185', '#fda4af'] : ['#00f3ff', '#ff007f', '#ffd700'];
+                const dartColors = isOpponentTurn() ? ['#f43f5e', '#fb7185', '#fda4af'] : ['#00f3ff', '#ff007f', '#ffd700'];
                 GameState.landedDarts.push({ x, y, color: dartColors[GameState.dartIndex % 3] });
 
-                if (GameState.isCpuTurn) {
+                if (isOpponentTurn()) {
                     if (isZeroOneRules()) handleCpu01Hit(hit, x, y);
                     else if (isCricketRules()) handleCpuCricketHit(hit, x, y);
                     updateHUD();
@@ -2179,6 +2812,25 @@
 
                 GameState.totalDartsThrown++;
                 GameState.legDartsThrown++;
+
+                // 着弾ヒートマップ＆試合別着弾ログ記録（プレイヤー投擲のみ）
+                if (boardRadius > 0) {
+                    const normThrow = {
+                        nx: Number(((x - boardCenter.x) / boardRadius).toFixed(4)),
+                        ny: Number(((y - boardCenter.y) / boardRadius).toFixed(4)),
+                        isBull: Boolean(hit.isBull)
+                    };
+                    GameState.matchThrows.push(normThrow);
+                    PersistentStats.throwHistory.push(normThrow);
+                    if (PersistentStats.throwHistory.length > 50) {
+                        PersistentStats.throwHistory.shift();
+                    }
+                }
+                DailyMissionManager.recordProgress('THROW', 1);
+                if (!hit.isOutBoard && hit.base === 20 && hit.multiplier === 3) {
+                    DailyMissionManager.recordProgress('T20', 1);
+                }
+
                 const isSecret = checkSecretCommandHit(hit, x, y);
 
                 if (!hit.isOutBoard && (hit.isBull || (hit.base === 20 && hit.multiplier === 3))) {
@@ -2238,6 +2890,7 @@
                     }
                     GameState.secretStep = 0;
                     GameState.secretTriggeredThisRound = false;
+                    clearUndoStack();
                     GameState.roundHits = [];
                     GameState.dartIndex = 0;
                     GameState.landedDarts = [];
@@ -2265,6 +2918,7 @@
             if (hit.isBull) {
                 GameState.combo++;
                 GameState.maxCombo = Math.max(GameState.maxCombo, GameState.combo);
+                DailyMissionManager.recordCombo(GameState.combo);
                 if (hit.isInnerBull) GameState.innerBullCount++;
                 registerBullHit();
                 GameState.feverMultiplier = GameState.combo >= 6 ? 3.0 : GameState.combo >= 4 ? 2.0 : GameState.combo >= 2 ? 1.5 : 1.0;
@@ -2300,6 +2954,7 @@
             if (hit.isBull) {
                 GameState.combo++;
                 GameState.maxCombo = Math.max(GameState.maxCombo, GameState.combo);
+                DailyMissionManager.recordCombo(GameState.combo);
                 registerBullHit();
                 const pts = 50 * sm;
                 GameState.score += pts;
@@ -2310,6 +2965,8 @@
                 recordDartInRound({ ...hit, points: pts });
             } else {
                 GameState.combo = hit.multiplier === 3 ? GameState.combo + 1 : 0;
+                GameState.maxCombo = Math.max(GameState.maxCombo, GameState.combo);
+                if (GameState.combo > 0) DailyMissionManager.recordCombo(GameState.combo);
                 const pts = hit.points * sm;
                 GameState.score += pts;
                 GameState.totalPointsEarned += pts;
@@ -2328,7 +2985,7 @@
         // 01モード（501 / 701 / 301）処理
         // ==========================================
         function evaluate01RoundLimitWinner() {
-            if (GameState.cpuLevel > 0) {
+            if (hasLiveOpponent()) {
                 if (GameState.checkoutRemaining < GameState.cpuCheckoutRemaining) return 'PLAYER';
                 if (GameState.checkoutRemaining > GameState.cpuCheckoutRemaining) return 'CPU';
                 return 'DRAW';
@@ -2360,15 +3017,16 @@
                 }
                 GameState.secretStep = 0;
                 GameState.secretTriggeredThisRound = false;
+                clearUndoStack();
                 GameState.roundHits = [];
                 GameState.dartIndex = 0;
                 GameState.landedDarts = [];
                 GameState.isRoundTransitioning = false;
 
-                const cpuWentFirst = (GameState.cpuLevel > 0 && GameState.currentLeg % 2 === 0);
+                const cpuWentFirst = (hasLiveOpponent() && GameState.currentLeg % 2 === 0);
 
-                if (GameState.cpuLevel > 0 && !cpuWentFirst) {
-                    startCpuTurn();
+                if (hasLiveOpponent() && !cpuWentFirst) {
+                    startOpponentTurn();
                     return;
                 }
 
@@ -2380,7 +3038,7 @@
                 updateHUD();
 
                 if (cpuWentFirst) {
-                    startCpuTurn();
+                    startOpponentTurn();
                 }
             }, 650);
         }
@@ -2456,7 +3114,8 @@
                 if (isPerfect) { SoundEngine.playFanfare(); triggerPerfectEffect(); }
                 else if (GameState.legFormat === 1 && GameState.mode !== 'BOSS') {
                     SoundEngine.playAward();
-                    triggerAwardBanner(`GAME SHOT!`, `YOU WIN (${GameState.outRule} OUT)!`);
+                    if (is2PMatch()) triggerAwardBanner(`${GameState.p1Name} WIN!!`, `${GameState.outRule} OUT でフィニッシュ！`);
+                    else triggerAwardBanner(`GAME SHOT!`, `YOU WIN (${GameState.outRule} OUT)!`);
                 }
                 GameState.dartIndex = 3;
                 handleLegFinished('PLAYER');
@@ -2481,7 +3140,7 @@
         }
 
         function evaluateCricketRoundLimitWinner() {
-            if (GameState.cpuLevel > 0) {
+            if (hasLiveOpponent()) {
                 if (GameState.score > GameState.cpuScore) return 'PLAYER';
                 if (GameState.score < GameState.cpuScore) return 'CPU';
                 return 'DRAW';
@@ -2513,7 +3172,7 @@
             } else {
                 GameState.cricketPlayerMarks[target] = 3;
                 const overflowMarks = totalAfter - Math.max(prevMarks, 3);
-                if (GameState.cpuLevel === 0 || cpuMarks < 3) {
+                if (!hasLiveOpponent() || cpuMarks < 3) {
                     const unitVal = target === 25 ? 25 : target;
                     scoredPoints = overflowMarks * unitVal * GameState.secretMultiplier;
                     GameState.score += scoredPoints;
@@ -2538,10 +3197,11 @@
             GameState.roundHits.push({ ...hit, points: scoredPoints, cricketMarks: addedMarks });
             GameState.dartIndex++;
 
-            if (isAllCricketClosed(GameState.cricketPlayerMarks) && (GameState.cpuLevel === 0 || GameState.score >= GameState.cpuScore)) {
+            if (isAllCricketClosed(GameState.cricketPlayerMarks) && (!hasLiveOpponent() || GameState.score >= GameState.cpuScore)) {
                 if (GameState.legFormat === 1 && GameState.mode !== 'BOSS') {
                     SoundEngine.playAward();
-                    triggerAwardBanner('CRICKET WIN!!', '全陣地制圧！');
+                    if (is2PMatch()) triggerAwardBanner(`${GameState.p1Name} WIN!!`, '全陣地制圧！');
+                    else triggerAwardBanner('CRICKET WIN!!', '全陣地制圧！');
                 }
                 GameState.dartIndex = 3;
                 handleLegFinished('PLAYER');
@@ -2570,15 +3230,16 @@
                 }
                 GameState.secretStep = 0;
                 GameState.secretTriggeredThisRound = false;
+                clearUndoStack();
                 GameState.roundHits = [];
                 GameState.dartIndex = 0;
                 GameState.landedDarts = [];
                 GameState.isRoundTransitioning = false;
 
-                const cpuWentFirst = (GameState.cpuLevel > 0 && GameState.currentLeg % 2 === 0);
+                const cpuWentFirst = (hasLiveOpponent() && GameState.currentLeg % 2 === 0);
 
-                if (GameState.cpuLevel > 0 && !cpuWentFirst) {
-                    startCpuTurn();
+                if (hasLiveOpponent() && !cpuWentFirst) {
+                    startOpponentTurn();
                     return;
                 }
 
@@ -2590,7 +3251,7 @@
                 updateHUD();
 
                 if (cpuWentFirst) {
-                    startCpuTurn();
+                    startOpponentTurn();
                 }
             }, 650);
         }
@@ -2626,8 +3287,29 @@
             return { x: boardCenter.x, y: boardCenter.y };
         }
 
+        // ローカル2P: P2のターン開始（AIは投げず、端末を渡してP2が手で投げる）
+        function startP2Turn() {
+            clearAllRoundTimers();
+            clearUndoStack();
+            GameState.isP2Turn = true;
+            GameState.isRoundTransitioning = false;
+            GameState.dartIndex = 0;
+            GameState.roundHits = [];
+            GameState.landedDarts = [];
+            updateHUD();
+            SoundEngine.playModeChange();
+            VoiceAnnouncer.speak("Player Two, your turn!", false);
+            triggerAwardBanner(`${GameState.p2Name} TURN`, '端末を渡して、3投投げよう！');
+        }
+
+        function startOpponentTurn() {
+            if (is2PMatch()) startP2Turn();
+            else startCpuTurn();
+        }
+
         function startCpuTurn() {
             clearAllRoundTimers();
+            clearUndoStack();
             GameState.isCpuTurn = true;
             GameState.isRoundTransitioning = false;
             GameState.dartIndex = 0;
@@ -2661,13 +3343,15 @@
                     return;
                 }
                 GameState.isCpuTurn = false;
+                GameState.isP2Turn = false;
                 GameState.isRoundTransitioning = false;
+                clearUndoStack();
                 GameState.roundHits = [];
                 GameState.dartIndex = 0;
                 GameState.landedDarts = [];
                 GameState.cpuCheckoutStartScore = GameState.cpuCheckoutRemaining;
 
-                const cpuWentFirst = (GameState.cpuLevel > 0 && GameState.currentLeg % 2 === 0);
+                const cpuWentFirst = (hasLiveOpponent() && GameState.currentLeg % 2 === 0);
                 if (!cpuWentFirst) {
                     if (GameState.round >= GameState.maxRounds) {
                         const winner = isCricketRules() ? evaluateCricketRoundLimitWinner() : evaluate01RoundLimitWinner();
@@ -2676,14 +3360,19 @@
                     }
                     GameState.round++;
                 }
+                if (is2PMatch() && !GameState.isGameOver) {
+                    VoiceAnnouncer.speak("Player One, your turn!", false);
+                    triggerAwardBanner(`${GameState.p1Name} TURN`, '端末を渡して、3投投げよう！');
+                }
                 updateHUD();
             }, 800);
         }
 
         function handleCpu01Hit(hit, x, y) {
+            const oppName = getOpponentDisplayName();
             if (hit.isOutBoard) {
                 SoundEngine.playOutBoard();
-                spawnFloatingText(x, y, 'CPU OUT', '#94a3b8');
+                spawnFloatingText(x, y, `${oppName} OUT`, '#94a3b8');
                 GameState.roundHits.push({ ...hit, points: 0 });
                 GameState.dartIndex++;
                 if (GameState.dartIndex >= 3) endCpuTurn();
@@ -2698,7 +3387,7 @@
 
             if (newRem < 0 || leavesOne || (newRem === 0 && !valid)) {
                 SoundEngine.playBust();
-                spawnFloatingText(x, y, 'CPU BUST!', '#ef4444', 18);
+                spawnFloatingText(x, y, `${oppName} BUST!`, '#ef4444', 18);
                 GameState.cpuCheckoutRemaining = GameState.cpuCheckoutStartScore;
                 GameState.roundHits.push({ ...hit, points: 0 });
                 GameState.dartIndex = 3;
@@ -2709,14 +3398,15 @@
             GameState.cpuCheckoutRemaining = newRem;
             if (hit.isBull) SoundEngine.playBull(hit.isInnerBull);
             else SoundEngine.playSegmentHit(hit.multiplier, hit.base);
-            spawnFloatingText(x, y, `CPU -${pts}`, '#f43f5e');
+            spawnFloatingText(x, y, `${oppName} -${pts}`, '#f43f5e');
             GameState.roundHits.push({ ...hit, points: pts });
             GameState.dartIndex++;
 
             if (newRem === 0) {
                 if (GameState.legFormat === 1 && GameState.mode !== 'BOSS') {
                     SoundEngine.playBust();
-                    triggerAwardBanner('CPU WIN...', 'CPUが先にフィニッシュ！');
+                    if (is2PMatch()) triggerAwardBanner(`${oppName} WIN!!`, `${oppName}が先にフィニッシュ！`);
+                    else triggerAwardBanner('CPU WIN...', 'CPUが先にフィニッシュ！');
                 }
                 handleLegFinished('CPU');
                 return;
@@ -2725,11 +3415,12 @@
         }
 
         function handleCpuCricketHit(hit, x, y) {
+            const oppName = getOpponentDisplayName();
             const target = hit.isBull ? 25 : hit.base;
             if (hit.isOutBoard || !CRICKET_TARGETS.includes(target)) {
                 if (hit.isOutBoard) SoundEngine.playOutBoard();
                 else SoundEngine.playSegmentHit(hit.multiplier, hit.base);
-                spawnFloatingText(x, y, `CPU ${hit.label}`, '#94a3b8');
+                spawnFloatingText(x, y, `${oppName} ${hit.label}`, '#94a3b8');
                 GameState.roundHits.push({ ...hit, points: 0 });
                 GameState.dartIndex++;
                 if (GameState.dartIndex >= 3) endCpuTurn();
@@ -2755,14 +3446,15 @@
             if (hit.isBull) SoundEngine.playBull(hit.isInnerBull);
             else SoundEngine.playSegmentHit(hit.multiplier, hit.base);
             const tName = target === 25 ? 'BULL' : target;
-            spawnFloatingText(x, y, scoredPoints > 0 ? `CPU +${scoredPoints}` : `CPU ${tName}`, '#f43f5e');
+            spawnFloatingText(x, y, scoredPoints > 0 ? `${oppName} +${scoredPoints}` : `${oppName} ${tName}`, '#f43f5e');
             GameState.roundHits.push({ ...hit, points: scoredPoints });
             GameState.dartIndex++;
 
             if (isAllCricketClosed(GameState.cricketCpuMarks) && GameState.cpuScore >= GameState.score) {
                 if (GameState.legFormat === 1 && GameState.mode !== 'BOSS') {
                     SoundEngine.playBust();
-                    triggerAwardBanner('CPU WIN...', 'CPUに陣地を制圧された！');
+                    if (is2PMatch()) triggerAwardBanner(`${oppName} WIN!!`, `${oppName}に陣地を制圧された！`);
+                    else triggerAwardBanner('CPU WIN...', 'CPUに陣地を制圧された！');
                 }
                 handleLegFinished('CPU');
                 return;
@@ -2792,6 +3484,7 @@
                 if (hit.isBull) {
                     GameState.combo++;
                     GameState.maxCombo = Math.max(GameState.maxCombo, GameState.combo);
+                    DailyMissionManager.recordCombo(GameState.combo);
                     if (hit.isInnerBull) GameState.innerBullCount++;
                     registerBullHit();
                     const pts = (hit.isInnerBull ? 50 : 25) * sm;
@@ -2822,6 +3515,7 @@
                 GameState.halfItRoundTargetHits++;
                 GameState.combo++;
                 GameState.maxCombo = Math.max(GameState.maxCombo, GameState.combo);
+                DailyMissionManager.recordCombo(GameState.combo);
                 if (hit.isBull) {
                     if (hit.isInnerBull) GameState.innerBullCount++;
                     registerBullHit();
@@ -2883,6 +3577,7 @@
                 }
                 GameState.secretStep = 0;
                 GameState.secretTriggeredThisRound = false;
+                clearUndoStack();
                 GameState.roundHits = [];
                 GameState.dartIndex = 0;
                 GameState.halfItRoundTargetHits = 0;
@@ -2931,6 +3626,7 @@
                 clearTimeout(GameState.roundTimer);
                 GameState.roundTimer = setTimeout(() => {
                     GameState.roundTimer = null;
+                    clearUndoStack();
                     GameState.landedDarts = [];
                     GameState.dartIndex = 0;
                     GameState.isRoundTransitioning = false;
@@ -2948,9 +3644,11 @@
                 GameState.score += stagePts;
                 GameState.combo++;
                 GameState.maxCombo = Math.max(GameState.maxCombo, GameState.combo);
+                DailyMissionManager.recordCombo(GameState.combo);
                 SoundEngine.playAward();
                 VoiceAnnouncer.speak("Game Shot!", true);
                 spawnFloatingText(x, y, `CLEAR! +${stagePts}`, '#ffd700', 20);
+                clearUndoStack();
                 GameState.awardsEarned.push(`STAGE ${GameState.checkoutStage}`);
                 PersistentStats.recordAwardEarned();
                 triggerAwardBanner(`NICE ${GameState.outRule} OUT!`, `+${stagePts} PTS`);
@@ -2991,6 +3689,7 @@
                 }
                 GameState.secretStep = 0;
                 GameState.secretTriggeredThisRound = false;
+                clearUndoStack();
                 GameState.checkoutRemaining = GameState.checkoutStartScore;
                 GameState.roundHits = [];
                 GameState.dartIndex = 0;
@@ -3254,7 +3953,7 @@
                 if (isCricketRules() && CRICKET_TARGETS.includes(num)) {
                     const pM = GameState.cricketPlayerMarks[num];
                     const cM = GameState.cricketCpuMarks[num];
-                    const isDead = pM >= 3 && (GameState.cpuLevel === 0 || cM >= 3);
+                    const isDead = pM >= 3 && (!hasLiveOpponent() || cM >= 3);
                     if (!isDead) {
                         drawArcSegment(cx, cy, R * RADII.INNER_SINGLE, R * RADII.TRIPLE_RING, s, e, 'rgba(16, 185, 129, 0.22)', skin.wireStroke);
                     }
@@ -3371,7 +4070,7 @@
                 ctx.save();
                 ctx.translate(curX, curY);
                 ctx.scale(2.2 - t * 1.2, 2.2 - t * 1.2);
-                if (GameState.isCpuTurn) {
+                if (isOpponentTurn()) {
                     ctx.fillStyle = '#f43f5e';
                     ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(-6, 8); ctx.lineTo(6, 8); ctx.fill();
                 } else if (trailSpec.wingStyle === 'FLAME') {
@@ -3518,12 +4217,12 @@
                 const label = t === 25 ? 'BULL' : t;
                 const pMarks = GameState.cricketPlayerMarks[t];
                 const cMarks = GameState.cricketCpuMarks[t];
-                const isClosedBoth = pMarks >= 3 && (GameState.cpuLevel === 0 || cMarks >= 3);
+                const isClosedBoth = pMarks >= 3 && (!hasLiveOpponent() || cMarks >= 3);
                 return `
                     <div class="rounded bg-slate-900/90 border ${isClosedBoth ? 'border-slate-800 opacity-45' : 'border-slate-700/80'} px-0.5 py-0.2 flex items-center justify-center gap-0.5">
                         <span class="font-orbitron font-black text-[7px] ${isClosedBoth ? 'line-through text-slate-500' : 'text-slate-200'}">${label}</span>
                         <span class="text-[9px] font-orbitron leading-none">${getCricketMarkSymbol(pMarks)}</span>
-                        ${GameState.cpuLevel > 0 ? `<span class="text-[8px] font-orbitron leading-none text-slate-500">|</span><span class="text-[9px] font-orbitron leading-none">${getCricketMarkSymbol(cMarks)}</span>` : ''}
+                        ${hasLiveOpponent() ? `<span class="text-[8px] font-orbitron leading-none text-slate-500">|</span><span class="text-[9px] font-orbitron leading-none">${getCricketMarkSymbol(cMarks)}</span>` : ''}
                     </div>
                 `;
             }).join('');
@@ -3559,7 +4258,7 @@
         }
 
         function updateHUD() {
-            ['BULL_RUSH', 'COUNT_UP', '01', 'CRICKET', 'VS_CPU', 'BOSS', 'PARTY', 'CHECKOUT'].forEach(m => {
+            ['BULL_RUSH', 'COUNT_UP', '01', 'CRICKET', 'VS_CPU', 'VS_2P', 'BOSS', 'PARTY', 'CHECKOUT'].forEach(m => {
                 const btn = document.getElementById(`tab-${m}`);
                 if (!btn) return;
                 if (m === GameState.mode) {
@@ -3599,12 +4298,16 @@
 
             const btnCpuGame = document.getElementById('btnCpuGameToggle');
             const btnCpuLevel = document.getElementById('btnCpuLevelToggle');
+            const btnP2Game = document.getElementById('btnP2GameToggle');
+            const setupBar2P = document.getElementById('vs2pSetupBar');
             const cpuScoreContainer = document.getElementById('cpuScoreContainer');
             const turnBadge = document.getElementById('turnBadge');
             const guideText = document.getElementById('throwGuideText');
             const guideDot = document.getElementById('guideDot');
 
             if (isCpuMatch()) {
+                btnP2Game.classList.add('hidden');
+                setupBar2P.classList.add('hidden');
                 if (GameState.mode === 'VS_CPU') {
                     btnCpuGame.classList.remove('hidden');
                     btnCpuGame.textContent = GameState.cpuGameType === 'CRICKET' ? 'CRK' : GameState.cpuGameType;
@@ -3633,9 +4336,33 @@
                     guideText.textContent = GameState.controlScheme === 'SWIPE' ? '画面下部から上へスワイプで投擲！' : 'タップで横/縦レーザーを止めて投擲！';
                     guideDot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping flex-shrink-0';
                 }
+            } else if (is2PMatch()) {
+                btnCpuGame.classList.add('hidden');
+                btnCpuLevel.classList.add('hidden');
+                btnP2Game.classList.remove('hidden');
+                btnP2Game.textContent = GameState.p2GameType === 'CRICKET' ? 'CRK' : GameState.p2GameType;
+                setupBar2P.classList.remove('hidden');
+                cpuScoreContainer.classList.remove('hidden');
+                turnBadge.classList.remove('hidden');
+                document.getElementById('cpuScoreLabel').textContent = GameState.p2Name;
+                document.getElementById('cpuScoreDisplay').textContent = isCricketRules() ? formatScore(GameState.cpuScore) : formatScore(GameState.cpuCheckoutRemaining);
+
+                if (GameState.isP2Turn) {
+                    turnBadge.textContent = `${GameState.p2Name} TURN`;
+                    turnBadge.className = 'text-[8px] font-orbitron font-black px-1 py-0.2 rounded bg-rose-500/25 text-rose-300 border border-rose-400/60 animate-pulse whitespace-nowrap';
+                    guideText.textContent = `${GameState.p2Name}のターン！端末を渡して投げよう`;
+                    guideDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping flex-shrink-0';
+                } else {
+                    turnBadge.textContent = `${GameState.p1Name} TURN`;
+                    turnBadge.className = 'text-[8px] font-orbitron font-black px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 whitespace-nowrap';
+                    guideText.textContent = GameState.controlScheme === 'SWIPE' ? `${GameState.p1Name}のターン！上へスワイプで投擲` : `${GameState.p1Name}のターン！タップで投擲`;
+                    guideDot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping flex-shrink-0';
+                }
             } else {
                 btnCpuGame.classList.add('hidden');
                 btnCpuLevel.classList.add('hidden');
+                btnP2Game.classList.add('hidden');
+                setupBar2P.classList.add('hidden');
                 cpuScoreContainer.classList.add('hidden');
                 turnBadge.classList.add('hidden');
                 guideText.textContent = GameState.controlScheme === 'SWIPE' ? '画面下部から上へスワイプで投擲！' : 'タップで横/縦レーザーを止めて投擲！';
@@ -3659,7 +4386,7 @@
                     document.getElementById('legScoreText').textContent = `${GameState.playerLegsWon} - ${GameState.cpuLegsWon}`;
                     playerLegPips.classList.remove('hidden');
                     renderLegPips('playerLegPips', GameState.playerLegsWon, needed, 'bg-cyan-400 shadow-[0_0_5px_#00f3ff]');
-                    if (isCpuMatch()) {
+                    if (isCpuMatch() || is2PMatch()) {
                         cpuLegPips.classList.remove('hidden');
                         renderLegPips('cpuLegPips', GameState.cpuLegsWon, needed, 'bg-rose-400 shadow-[0_0_5px_#f43f5e]');
                     } else {
@@ -3719,12 +4446,13 @@
                 const bossObj = BOSS_STAGES[Math.min(BOSS_STAGES.length - 1, GameState.bossStage - 1)];
                 document.getElementById('hudModeTitle').textContent =
                     GameState.mode === 'BOSS' ? `👑 S${GameState.bossStage}: ${bossObj.name}` :
+                    is2PMatch() ? `👥 2P ${activeTarget}` :
                     isCpuMatch() ? `🤖 VS ${activeTarget}` : `🎯 ${activeTarget}`;
                 let ppr = GameState.totalDartsThrown > 0 ? (GameState.totalPointsEarned / GameState.totalDartsThrown) * 3 : 0;
                 let ratingInfo = calculateRating(ppr, GameState.mode, GameState.score);
                 document.getElementById('hudSubStatus').textContent =
                     GameState.mode === 'BOSS' ? `BOSS [${bossObj.rank}]${secB}` : `FLIGHT: ${ratingInfo.fl}${secB}`;
-                document.getElementById('scoreLabel').textContent = isCpuMatch() ? 'YOU REM' : 'REMAINING';
+                document.getElementById('scoreLabel').textContent = is2PMatch() ? `${GameState.p1Name} REM` : isCpuMatch() ? 'YOU REM' : 'REMAINING';
                 document.getElementById('mainScoreDisplay').textContent = formatScore(GameState.checkoutRemaining);
                 document.getElementById('progressLabel').textContent = 'ROUND';
                 document.getElementById('progressDisplay').innerHTML = `${GameState.round}<span class="text-xs text-slate-400">/${GameState.maxRounds}</span>`;
@@ -3736,17 +4464,18 @@
                 const bossObj = BOSS_STAGES[Math.min(BOSS_STAGES.length - 1, GameState.bossStage - 1)];
                 document.getElementById('hudModeTitle').textContent =
                     GameState.mode === 'BOSS' ? `👑 S${GameState.bossStage}: ${bossObj.name}` :
+                    is2PMatch() ? '👥 2P CRICKET' :
                     isCpuMatch() ? '🤖 VS CRICKET' : '🛡️ CRICKET';
                 let ratingInfo = calculateRating(0, GameState.mode, GameState.score);
                 document.getElementById('hudSubStatus').textContent =
                     GameState.mode === 'BOSS' ? `BOSS [${bossObj.rank}]${secB}` : `FLIGHT: ${ratingInfo.fl}${secB}`;
-                document.getElementById('scoreLabel').textContent = isCpuMatch() ? 'YOU PTS' : 'SCORE';
+                document.getElementById('scoreLabel').textContent = is2PMatch() ? `${GameState.p1Name} PTS` : isCpuMatch() ? 'YOU PTS' : 'SCORE';
                 document.getElementById('mainScoreDisplay').textContent = formatScore(GameState.score);
                 document.getElementById('progressLabel').textContent = 'ROUND';
                 document.getElementById('progressDisplay').innerHTML = `${GameState.round}<span class="text-xs text-slate-400">/${GameState.maxRounds}</span>`;
                 document.getElementById('btnOutRuleToggle').classList.add('hidden');
                 document.getElementById('hintTitle').textContent = GameState.mode === 'BOSS' ? `STAGE ${GameState.bossStage}/5` : 'CRICKET';
-                document.getElementById('hintContent').textContent = isCpuMatch()
+                document.getElementById('hintContent').textContent = (isCpuMatch() || is2PMatch())
                     ? '20〜15とBULLを3マークでOPEN！相手が閉じる前に加点！'
                     : 'ソロCRICKET：全ターゲット(20〜15・BULL)の早期OPEN＆ハイスコアを目指そう！';
             } else if (GameState.mode === 'PARTY') {
@@ -3785,21 +4514,146 @@
                 document.getElementById('hintContent').textContent = getDynamicCheckoutHint(GameState.checkoutRemaining, GameState.outRule, GameState.checkoutStartScore);
             }
 
+            if (typeof applyModeHintOverride === 'function') applyModeHintOverride();
+
             for (let i = 0; i < 3; i++) {
                 const s = document.getElementById(`dartSlot${i}`), h = GameState.roundHits[i];
-                const prefix = GameState.isCpuTurn ? 'CPU' : `${i + 1}`;
+                const oppTurn = isOpponentTurn();
+                const prefix = GameState.isCpuTurn ? 'CPU' : GameState.isP2Turn ? 'P2' : `${i + 1}`;
                 if (h) {
-                    const borderCol = GameState.isCpuTurn ? 'border-rose-500/60' : 'border-cyan-500/50';
-                    const textCol = GameState.isCpuTurn ? 'text-rose-300' : (h.isBull ? 'text-amber-400' : 'text-cyan-300');
+                    const borderCol = oppTurn ? 'border-rose-500/60' : 'border-cyan-500/50';
+                    const textCol = oppTurn ? 'text-rose-300' : (h.isBull ? 'text-amber-400' : 'text-cyan-300');
                     s.className = `bg-slate-900 border ${borderCol} rounded py-0.5 px-1 flex flex-col items-center justify-center`;
                     s.innerHTML = `<span class="text-[7px] text-slate-400 font-orbitron leading-none">${prefix}</span><span class="font-orbitron font-bold text-[10px] ${textCol} mt-0.5 leading-none truncate max-w-full">${h.label}</span>`;
                 } else {
                     const act = i === GameState.dartIndex && !GameState.isGameOver && !GameState.isRoundTransitioning;
-                    s.className = `bg-slate-950 border ${act ? (GameState.isCpuTurn ? 'border-rose-400/70' : 'border-cyan-400/70') : 'border-slate-800'} rounded py-0.5 px-1 flex flex-col items-center justify-center`;
+                    s.className = `bg-slate-950 border ${act ? (oppTurn ? 'border-rose-400/70' : 'border-cyan-400/70') : 'border-slate-800'} rounded py-0.5 px-1 flex flex-col items-center justify-center`;
                     s.innerHTML = `<span class="text-[7px] text-slate-500 font-orbitron leading-none">${prefix}</span><span class="font-orbitron font-bold text-[10px] text-slate-500 mt-0.5 leading-none">${act ? 'RDY' : '-'}</span>`;
                 }
             }
+
+            try { updateUndoButton(); } catch (err) {}
         }
+
+
+        // ==========================================
+        // チュートリアル＆モードガイド (VER 3.3)
+        // ==========================================
+        const TUTORIAL_SEEN_KEY = 'neo_darts_rush_tutorial_seen_v1';
+        const MODE_GUIDES = {
+            BULL_RUSH: { title: 'RUSH', desc: '60秒ひたすらブル！コンボでFEVER、インブル3連発で+5秒' },
+            COUNT_UP: { title: 'C-UP', desc: '8ラウンド×3投の合計点を競う。ブルは50点！' },
+            '01': { title: '01', desc: '501/701をちょうど0に。オーバーはバーストで無効' },
+            CRICKET: { title: 'CRK', desc: '20〜15とブルを3マークでOPEN、陣地を広げて加点' },
+            VS_CPU: { title: 'CPU', desc: 'CPUと交互に3投ずつ対戦。種目と強さは上のボタンで切替' },
+            VS_2P: { title: '2P対戦', desc: '1台を交互に渡して対戦！501／701／クリケット、名前も変更OK' },
+            BOSS: { title: 'BOSS', desc: '強敵ボスと5ステージ連続対戦。倒すごとに次が強くなる' },
+            PARTY: { title: 'PARTY', desc: 'HALF-ITは外すと半減／EAGLE\'S EYEはブルだけが得点' },
+            CHECKOUT: { title: '道場', desc: '出題された点数を3投以内にちょうど上がる練習・全5問' }
+        };
+        let modeHintOverride = null;
+        let modeHintTimer = null;
+        function showModeHint(mode) {
+            const guide = MODE_GUIDES[mode];
+            if (!guide) return;
+            modeHintOverride = { mode: mode, until: Date.now() + 8000 };
+            if (modeHintTimer) clearTimeout(modeHintTimer);
+            modeHintTimer = setTimeout(() => {
+                modeHintOverride = null;
+                try { updateHUD(); } catch (err) {}
+            }, 8200);
+        }
+        function applyModeHintOverride() {
+            if (!modeHintOverride) return;
+            if (Date.now() > modeHintOverride.until) { modeHintOverride = null; return; }
+            if (modeHintOverride.mode !== GameState.mode) return;
+            const guide = MODE_GUIDES[modeHintOverride.mode];
+            if (!guide) return;
+            const titleEl = document.getElementById('hintTitle');
+            const contentEl = document.getElementById('hintContent');
+            if (titleEl) titleEl.textContent = guide.title + ' GUIDE';
+            if (contentEl) contentEl.textContent = guide.desc;
+        }
+
+        const TUTORIAL_STEP_TITLES = ['投げ方', '3投で1ラウンド', '9モードの説明', '記録の見方', 'ご褒美と解放要素'];
+        let tutorialStep = 0;
+        function renderTutorialStep() {
+            document.querySelectorAll('.tut-step').forEach(sec => {
+                sec.classList.toggle('hidden', Number(sec.dataset.step) !== tutorialStep);
+            });
+            for (let i = 0; i < 5; i++) {
+                const dot = document.getElementById(`tutDot${i}`);
+                if (!dot) continue;
+                dot.className = 'tut-dot h-2.5 rounded-full ' + (i === tutorialStep ? 'w-6 bg-cyan-400' : i < tutorialStep ? 'w-2.5 bg-fuchsia-500/70' : 'w-2.5 bg-slate-700');
+            }
+            const label = document.getElementById('tutStepLabel');
+            if (label) label.textContent = `STEP ${tutorialStep + 1} / 5 ・ ${TUTORIAL_STEP_TITLES[tutorialStep]}`;
+            const prev = document.getElementById('tutPrevBtn');
+            if (prev) prev.classList.toggle('invisible', tutorialStep === 0);
+            const next = document.getElementById('tutNextBtn');
+            if (next) next.innerHTML = tutorialStep === 4 ? 'さっそく遊ぶ！<i class="fa-solid fa-bullseye ml-1"></i>' : '次へ<i class="fa-solid fa-chevron-right ml-1"></i>';
+            const panel = document.querySelector('#tutorialModal > div');
+            if (panel) panel.scrollTop = 0;
+        }
+        function goToTutorialStep(i) {
+            tutorialStep = Math.max(0, Math.min(4, i));
+            renderTutorialStep();
+            try { SoundEngine.playModeChange(); } catch (err) {}
+        }
+        function nextTutorialStep() {
+            if (tutorialStep >= 4) { finishTutorial(); return; }
+            tutorialStep++;
+            renderTutorialStep();
+            try { SoundEngine.playModeChange(); } catch (err) {}
+        }
+        function prevTutorialStep() {
+            if (tutorialStep <= 0) return;
+            tutorialStep--;
+            renderTutorialStep();
+            try { SoundEngine.playModeChange(); } catch (err) {}
+        }
+        function markTutorialSeen() {
+            try { localStorage.setItem(TUTORIAL_SEEN_KEY, '1'); } catch (err) {}
+        }
+        function openTutorial(e) {
+            if (e) {
+                if (e.cancelable) e.preventDefault();
+                e.stopPropagation();
+            }
+            tutorialStep = 0;
+            renderTutorialStep();
+            const modal = document.getElementById('tutorialModal');
+            if (modal) { modal.classList.remove('hidden'); modal.classList.add('tut-open'); }
+        }
+        function closeTutorial(e) {
+            if (e) {
+                if (e.cancelable) e.preventDefault();
+                e.stopPropagation();
+            }
+            markTutorialSeen();
+            const modal = document.getElementById('tutorialModal');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('tut-open'); }
+        }
+        function finishTutorial() {
+            closeTutorial(null);
+            if (!hasGameStarted) {
+                try { startGameFromSplash(null); } catch (err) {}
+            }
+        }
+        function maybeAutoShowTutorial() {
+            let seen = false;
+            try { seen = !!localStorage.getItem(TUTORIAL_SEEN_KEY); } catch (err) {}
+            if (!seen) {
+                setTimeout(() => { openTutorial(null); }, 500);
+            }
+        }
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('tutorialModal');
+            if (!modal || !modal.classList.contains('tut-open')) return;
+            if (e.key === 'Escape') closeTutorial(null);
+            else if (e.key === 'ArrowRight') nextTutorialStep();
+            else if (e.key === 'ArrowLeft') prevTutorialStep();
+        });
 
         // ==========================================
         // 操作切替・BGM解放サイクル切替・リセット・リザルト・シェア機能
@@ -3809,6 +4663,7 @@
             if (m === 'BOSS') GameState.bossStage = 1;
             GameState.cpuLevel = getActiveCpuLevelForMode();
             SoundEngine.playModeChange();
+            showModeHint(m);
             resetGame();
             resizeCanvas();
             requestAnimationFrame(resizeCanvas);
@@ -3829,6 +4684,25 @@
             showToast(`🤖 VS CPU種目: ${GameState.cpuGameType} に切替`);
             resetGame();
             resizeCanvas();
+        }
+
+        function toggleP2GameType() {
+            const rules = ['501', '701', 'CRICKET'];
+            GameState.p2GameType = rules[(rules.indexOf(GameState.p2GameType) + 1) % rules.length];
+            SoundEngine.playModeChange();
+            showToast(`👥 2P対戦種目: ${GameState.p2GameType === 'CRICKET' ? 'クリケット' : GameState.p2GameType} に切替`);
+            resetGame();
+            resizeCanvas();
+        }
+
+        function applyPlayerNames() {
+            const input1 = document.getElementById('inputP1Name');
+            const input2 = document.getElementById('inputP2Name');
+            const name1 = input1 && input1.value.trim() ? input1.value.trim().slice(0, 10) : 'PLAYER 1';
+            const name2 = input2 && input2.value.trim() ? input2.value.trim().slice(0, 10) : 'PLAYER 2';
+            GameState.p1Name = name1;
+            GameState.p2Name = name2;
+            updateHUD();
         }
 
         function toggleBossGameType() {
@@ -3974,6 +4848,7 @@
 
         function loadNextCheckoutPuzzle() {
             clearAllRoundTimers();
+            clearUndoStack();
             GameState.checkoutStartScore = GameState.checkoutRemaining = generateRandomDojoTarget(GameState.outRule);
             GameState.roundHits = [];
             GameState.dartIndex = 0;
@@ -3989,6 +4864,7 @@
             }
             GameState.cpuLevel = getActiveCpuLevelForMode();
             GameState.isCpuTurn = false;
+            GameState.isP2Turn = false;
             GameState.isRoundTransitioning = false;
             GameState.matchWinner = null;
 
@@ -4024,6 +4900,8 @@
             GameState.lockedOutNumber = null;
             GameState.flyingDart = null;
             GameState.landedDarts = [];
+            GameState.undoStack = [];
+            GameState.matchThrows = [];
             GameState.timingPhase = 'HORIZONTAL';
             GameState.dojoTimeSeconds = 0;
             GameState.crosshair.baseX = boardCenter.x;
@@ -4054,12 +4932,17 @@
 
         function finishGame() {
             clearAllRoundTimers();
+            clearUndoStack();
             GameState.isGameOver = true;
             GameState.isRoundTransitioning = false;
             GameState.timerActive = false;
 
             if (isLegModeSupported() && GameState.cpuLevel > 0 && GameState.matchWinner === 'PLAYER') {
                 PersistentStats.recordCpuWin();
+            }
+
+            if (GameState.mode === 'BULL_RUSH' || GameState.mode === 'COUNT_UP') {
+                DailyMissionManager.recordProgress('FINISH_ARCADE', 1);
             }
 
             if (GameState.mode === 'BULL_RUSH' && GameState.score > PersistentStats.highBullRush) PersistentStats.highBullRush = GameState.score;
@@ -4108,6 +4991,16 @@
                 } else {
                     titleStr = GameState.score >= 600 ? '鷹の眼 (HAWKEYE)' : GameState.score >= 350 ? 'ブルスナイパー' : 'ストイック射手';
                 }
+            } else if (is2PMatch() && GameState.matchWinner) {
+                if (GameState.matchWinner === 'PLAYER') {
+                    titleStr = `🏆 ${GameState.p1Name} の勝利！`;
+                    titleClass = 'text-xs font-bold mt-1 text-emerald-400';
+                } else if (GameState.matchWinner === 'CPU') {
+                    titleStr = `🏆 ${GameState.p2Name} の勝利！`;
+                    titleClass = 'text-xs font-bold mt-1 text-rose-400';
+                } else {
+                    titleStr = '引き分け';
+                }
             } else if (isMultiLeg && GameState.matchWinner) {
                 const oppLabel = GameState.cpuLevel > 0 ? getActiveCpuProfile().short : 'TARGET';
                 if (GameState.matchWinner === 'PLAYER') {
@@ -4148,6 +5041,7 @@
                 '01': `${GameState.zeroOneType} (SOLO 15R)` + legSuffix,
                 CRICKET: 'CRICKET (SOLO)' + legSuffix,
                 VS_CPU: `VS ${CPU_PROFILES[GameState.cpuBattleLevel].short} [${GameState.cpuGameType}]` + legSuffix,
+                VS_2P: `LOCAL 2P [${GameState.p2GameType === 'CRICKET' ? 'CRICKET' : GameState.p2GameType}]` + legSuffix,
                 BOSS: `BOSS SURVIVAL [STAGE ${GameState.bossStage}/5]`,
                 PARTY: GameState.partyType === 'HALF_IT' ? 'PARTY // HALF-IT (8R)' : "PARTY // EAGLE'S EYE (8R)",
                 CHECKOUT: 'ARRANGE DOJO (01)'
@@ -4177,8 +5071,8 @@
                     document.getElementById('resExtraRightLabel').textContent = 'クリアタイム';
                     document.getElementById('resClearTime').textContent = formatTime(GameState.dojoTimeSeconds);
                     document.getElementById('resClearTimeContainer').classList.remove('hidden');
-                } else if (GameState.cpuLevel > 0) {
-                    document.getElementById('resExtraRightLabel').textContent = 'CPU 残り';
+                } else if (GameState.cpuLevel > 0 || is2PMatch()) {
+                    document.getElementById('resExtraRightLabel').textContent = `${getOpponentDisplayName()} 残り`;
                     document.getElementById('resClearTime').textContent = formatScore(GameState.cpuCheckoutRemaining);
                     document.getElementById('resClearTimeContainer').classList.remove('hidden');
                 } else {
@@ -4186,15 +5080,15 @@
                 }
                 document.getElementById('resScoreLabel').textContent = GameState.mode === 'CHECKOUT' ? 'TOTAL SCORE' : 'REMAINING';
                 document.getElementById('resScore').textContent = isZeroOneRules() ? formatScore(GameState.checkoutRemaining) : formatScore(GameState.score);
-            } else if (isCricketRules() && GameState.cpuLevel > 0) {
+            } else if (isCricketRules() && (GameState.cpuLevel > 0 || is2PMatch())) {
                 document.getElementById('resExtraInfo').classList.remove('hidden');
                 document.getElementById('resExtraLeftLabel').textContent = 'MPR (1R平均マーク)';
                 const mpr = GameState.totalDartsThrown > 0 ? ((GameState.cricketTotalMarks / GameState.totalDartsThrown) * 3).toFixed(2) : '0.00';
                 document.getElementById('resDartsThrown').textContent = mpr;
-                document.getElementById('resExtraRightLabel').textContent = 'CPU SCORE';
+                document.getElementById('resExtraRightLabel').textContent = `${getOpponentDisplayName()} SCORE`;
                 document.getElementById('resClearTime').textContent = formatScore(GameState.cpuScore);
                 document.getElementById('resClearTimeContainer').classList.remove('hidden');
-                document.getElementById('resScoreLabel').textContent = 'YOUR SCORE';
+                document.getElementById('resScoreLabel').textContent = is2PMatch() ? `${GameState.p1Name} SCORE` : 'YOUR SCORE';
                 document.getElementById('resScore').textContent = formatScore(GameState.score);
             } else {
                 document.getElementById('resExtraInfo').classList.add('hidden');
@@ -4254,6 +5148,7 @@
                 '01': `${GameState.zeroOneType} (SOLO 15R)${legSuffix}`,
                 CRICKET: `CRICKET (SOLO)${legSuffix}`,
                 VS_CPU: `VS ${CPU_PROFILES[GameState.cpuBattleLevel].short} [${GameState.cpuGameType}]${legSuffix}`,
+                VS_2P: `LOCAL 2P対戦 [${GameState.p2GameType === 'CRICKET' ? 'CRICKET' : GameState.p2GameType}]${legSuffix}`,
                 BOSS: `BOSS SURVIVAL [STAGE ${GameState.bossStage}/5]`,
                 PARTY: GameState.partyType === 'HALF_IT' ? 'PARTY // HALF-IT (8R)' : "PARTY // EAGLE'S EYE (8R)",
                 CHECKOUT: 'ARRANGE DOJO (01)'
@@ -4271,6 +5166,12 @@
                 if (GameState.checkoutStage > 5 || (GameState.checkoutStage === 5 && GameState.checkoutRemaining === 0)) {
                     extraStr = `\n🎯クリア: ${GameState.totalDartsThrown}本 / ⏱️タイム: ${GameState.dojoTimeSeconds.toFixed(1)}s`;
                 }
+            }
+
+            if (is2PMatch()) {
+                const winnerName = GameState.matchWinner === 'PLAYER' ? GameState.p1Name : GameState.matchWinner === 'CPU' ? GameState.p2Name : '引き分け';
+                const p2Result = isCricketRules() ? `${formatScore(GameState.cpuScore)} pts` : `残り ${formatScore(GameState.cpuCheckoutRemaining)}`;
+                extraStr += `\n👥 ${GameState.p1Name} vs ${GameState.p2Name}（${GameState.p2Name}: ${p2Result}）→ 勝者: ${winnerName}`;
             }
 
             const tailLink = includePlayPrompt ? `\n遊んでみる: ${GAME_PUBLIC_URL}` : '';
@@ -4329,10 +5230,16 @@
         function selectSkin(skinId) {
             const skin = BOARD_SKINS[skinId];
             if (!skin) return;
-            if (!PersistentStats.unlockedSkins.includes(skinId) && (PersistentStats.totalBulls || 0) < skin.requiredBulls) {
-                const rem = Math.max(0, skin.requiredBulls - (PersistentStats.totalBulls || 0));
+            const unlockedByDaily = skin.requiredDailyCompletions && (PersistentStats.dailyTotalCompletions || 0) >= skin.requiredDailyCompletions;
+            const unlockedByBull = !skin.requiredDailyCompletions && (PersistentStats.totalBulls || 0) >= skin.requiredBulls;
+            if (!PersistentStats.unlockedSkins.includes(skinId) && !unlockedByDaily && !unlockedByBull) {
                 SoundEngine.playOutBoard();
-                showToast(`🔒 あとBULL ${rem}回（累計${skin.requiredBulls}回）で解放！`);
+                if (skin.requiredDailyCompletions) {
+                    showToast(`🔒 デイリーミッションを全達成（${skin.requiredDailyCompletions}回）で解放！`);
+                } else {
+                    const rem = Math.max(0, skin.requiredBulls - (PersistentStats.totalBulls || 0));
+                    showToast(`🔒 あとBULL ${rem}回（累計${skin.requiredBulls}回）で解放！`);
+                }
                 return;
             }
             if (!PersistentStats.unlockedSkins.includes(skinId)) {
@@ -4342,6 +5249,7 @@
             PersistentStats.save();
             SoundEngine.playModeChange();
             renderSkinSelector();
+            renderThrowHeatmap();
             if (!GameState.flyingDart) drawDartboard(performance.now());
             showToast(`🎨 ボード着せ替え: ${skin.name}`);
         }
@@ -4415,10 +5323,17 @@
             const grid = document.getElementById('skinSelectorGrid');
             if (!grid) return;
             const totalBulls = PersistentStats.totalBulls || 0;
+            const dailyDone = PersistentStats.dailyTotalCompletions || 0;
             grid.innerHTML = Object.values(BOARD_SKINS).map(skin => {
-                const unlocked = PersistentStats.unlockedSkins.includes(skin.id) || totalBulls >= skin.requiredBulls;
+                const isDailySkin = Boolean(skin.requiredDailyCompletions);
+                const unlocked = PersistentStats.unlockedSkins.includes(skin.id) || (isDailySkin ? dailyDone >= skin.requiredDailyCompletions : totalBulls >= skin.requiredBulls);
                 const selected = PersistentStats.selectedSkin === skin.id;
-                const pct = skin.requiredBulls === 0 ? 100 : Math.min(100, Math.round((totalBulls / skin.requiredBulls) * 100));
+                const pct = isDailySkin
+                    ? Math.min(100, Math.round((dailyDone / skin.requiredDailyCompletions) * 100))
+                    : (skin.requiredBulls === 0 ? 100 : Math.min(100, Math.round((totalBulls / skin.requiredBulls) * 100)));
+                const lockText = isDailySkin
+                    ? `デイリー全達成 ${dailyDone}/${skin.requiredDailyCompletions}回`
+                    : `BULL ${totalBulls}/${skin.requiredBulls}回`;
                 const swatches = skin.previewColors.map(col => `<span class="w-2.5 h-2.5 rounded-full inline-block border border-white/20" style="background:${col}"></span>`).join('');
 
                 return `
@@ -4434,11 +5349,533 @@
                             ${selected ? '<span class="text-[8px] font-orbitron font-bold px-1 rounded bg-cyan-400 text-slate-950">USE</span>' : !unlocked ? '<i class="fa-solid fa-lock text-[9px] text-slate-500"></i>' : ''}
                         </div>
                         <div class="flex items-center gap-1 mb-1">${swatches}</div>
-                        <div class="text-[8px] text-slate-400 truncate">${unlocked ? skin.desc : `BULL ${totalBulls}/${skin.requiredBulls}回`}</div>
-                        ${!unlocked ? `<div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1"><div class="h-full bg-cyan-400" style="width:${pct}%"></div></div>` : ''}
+                        <div class="text-[8px] text-slate-400 truncate">${unlocked ? skin.desc : lockText}</div>
+                        ${!unlocked ? `<div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1"><div class="h-full ${isDailySkin ? 'bg-fuchsia-400' : 'bg-cyan-400'}" style="width:${pct}%"></div></div>` : ''}
                     </button>
                 `;
             }).join('');
+        }
+
+        // ==========================================
+        // デイリーミッションUI描画
+        // ==========================================
+        function renderDailyMissions() {
+            DailyMissionManager.ensureToday();
+            const list = document.getElementById('dailyMissionsList');
+            const dateBadge = document.getElementById('dailyDateBadge');
+            const streakEl = document.getElementById('dailyStreakText');
+            if (!list) return;
+
+            if (dateBadge) dateBadge.textContent = PersistentStats.daily.date;
+            if (streakEl) {
+                streakEl.textContent = `🔥 連続達成: ${PersistentStats.dailyStreak || 0}日 / 累計: ${PersistentStats.dailyTotalCompletions || 0}回`;
+            }
+
+            list.innerHTML = PersistentStats.daily.missions.map(m => {
+                const def = DAILY_MISSION_POOL.find(p => p.id === m.id);
+                if (!def) return '';
+                const pct = Math.min(100, Math.round(((m.progress || 0) / def.target) * 100));
+                return `
+                    <div class="rounded-xl p-2 border ${m.completed ? 'bg-emerald-950/40 border-emerald-500/50' : 'bg-slate-900/80 border-slate-800'}">
+                        <div class="flex items-center justify-between gap-2 text-[10px] mb-1">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <i class="fa-solid ${def.icon} ${m.completed ? 'text-emerald-400' : 'text-amber-400'} text-[10px]"></i>
+                                <span class="font-bold truncate ${m.completed ? 'text-emerald-200 line-through opacity-85' : 'text-slate-100'}">${def.label}</span>
+                            </div>
+                            ${m.completed
+                                ? '<span class="font-orbitron font-black text-[8px] px-1.5 py-0.5 rounded bg-emerald-400 text-slate-950 flex-shrink-0">CLEAR</span>'
+                                : `<span class="font-orbitron font-bold text-[9px] text-cyan-300 flex-shrink-0">${m.progress || 0}/${def.target}</span>`
+                            }
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full transition-all duration-300 ${m.completed ? 'bg-emerald-400' : 'bg-gradient-to-r from-amber-400 to-fuchsia-500'}" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 着弾ヒートマップ描画＆グルーピング診断
+        // ==========================================
+        function analyzeThrows(throwsArr) {
+            if (!throwsArr || throwsArr.length === 0) {
+                return {
+                    count: 0,
+                    avgX: 0,
+                    avgY: 0,
+                    stdDev: 0,
+                    rank: '-',
+                    rankColor: 'text-slate-400',
+                    diagnosis: 'ダーツを投げると着弾傾向を自動分析します。'
+                };
+            }
+            const n = throwsArr.length;
+            let sumX = 0, sumY = 0;
+            throwsArr.forEach(t => { sumX += t.nx; sumY += t.ny; });
+            const avgX = sumX / n;
+            const avgY = sumY / n;
+
+            let sumSq = 0;
+            throwsArr.forEach(t => {
+                const dx = t.nx - avgX;
+                const dy = t.ny - avgY;
+                sumSq += dx * dx + dy * dy;
+            });
+            const stdDev = Math.sqrt(sumSq / n);
+
+            let rank = 'C', rankColor = 'text-slate-300';
+            if (stdDev <= 0.16) { rank = 'S'; rankColor = 'text-amber-300'; }
+            else if (stdDev <= 0.28) { rank = 'A'; rankColor = 'text-cyan-300'; }
+            else if (stdDev <= 0.42) { rank = 'B'; rankColor = 'text-emerald-300'; }
+
+            const distFromCenter = Math.hypot(avgX, avgY);
+            let bias = '';
+            if (distFromCenter < 0.1) {
+                bias = stdDev <= 0.22 ? '中央に高密度で集中！抜群の安定感です。' : '中心付近にバランスよく集まっています。';
+            } else {
+                const horiz = avgX > 0.08 ? '右' : avgX < -0.08 ? '左' : '';
+                const vert = avgY > 0.08 ? '下' : avgY < -0.08 ? '上' : '';
+                const dir = `${horiz}${vert}` || '外周';
+                bias = stdDev <= 0.28 ? `やや${dir}方向にまとまる傾向があります。` : `やや${dir}寄りで少しバラつきがあります。`;
+            }
+
+            const accuracyPct = Math.max(0, Math.min(100, Math.round((1 - stdDev / 0.85) * 100)));
+            return {
+                count: n,
+                avgX,
+                avgY,
+                stdDev,
+                rank,
+                rankColor,
+                accuracyPct,
+                diagnosis: `精度${accuracyPct}%：${bias}`
+            };
+        }
+
+        function drawMiniBoardWithHeatmap(targetCtx, cx, cy, R, throwsArr, skin) {
+            targetCtx.save();
+            targetCtx.beginPath();
+            targetCtx.arc(cx, cy, R * 1.03, 0, Math.PI * 2);
+            targetCtx.fillStyle = skin.bezelMid;
+            targetCtx.fill();
+            targetCtx.lineWidth = 1.5;
+            targetCtx.strokeStyle = skin.bezelStroke;
+            targetCtx.stroke();
+
+            for (let i = 0; i < 20; i++) {
+                const s = ((i * 18 - 99) * Math.PI) / 180;
+                const e = (((i + 1) * 18 - 99) * Math.PI) / 180;
+                const isEv = i % 2 === 0;
+                const sc = isEv ? skin.segEven : skin.segOdd;
+                const rc = isEv ? skin.ringEven : skin.ringOdd;
+
+                const drawMiniArc = (inR, outR, fill) => {
+                    targetCtx.beginPath();
+                    targetCtx.arc(cx, cy, outR, s, e, false);
+                    targetCtx.arc(cx, cy, inR, e, s, true);
+                    targetCtx.closePath();
+                    targetCtx.fillStyle = fill;
+                    targetCtx.fill();
+                };
+                drawMiniArc(R * RADII.OUTER_SINGLE, R * RADII.DOUBLE_RING, rc);
+                drawMiniArc(R * RADII.TRIPLE_RING, R * RADII.OUTER_SINGLE, sc);
+                drawMiniArc(R * RADII.INNER_SINGLE, R * RADII.TRIPLE_RING, rc);
+                drawMiniArc(R * RADII.OUTER_BULL, R * RADII.INNER_SINGLE, sc);
+            }
+
+            targetCtx.beginPath();
+            targetCtx.arc(cx, cy, R * RADII.OUTER_BULL, 0, Math.PI * 2);
+            targetCtx.fillStyle = skin.outerBull;
+            targetCtx.fill();
+            targetCtx.beginPath();
+            targetCtx.arc(cx, cy, R * RADII.INNER_BULL, 0, Math.PI * 2);
+            targetCtx.fillStyle = skin.innerBull;
+            targetCtx.fill();
+
+            if (throwsArr && throwsArr.length > 0) {
+                targetCtx.save();
+                targetCtx.globalCompositeOperation = 'lighter';
+                throwsArr.forEach(t => {
+                    const px = cx + t.nx * R;
+                    const py = cy + t.ny * R;
+                    const spotR = R * 0.14;
+                    const grad = targetCtx.createRadialGradient(px, py, 0, px, py, spotR);
+                    grad.addColorStop(0, t.isBull ? 'rgba(255, 215, 0, 0.55)' : 'rgba(255, 0, 127, 0.45)');
+                    grad.addColorStop(0.5, 'rgba(0, 243, 255, 0.22)');
+                    grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+                    targetCtx.fillStyle = grad;
+                    targetCtx.beginPath();
+                    targetCtx.arc(px, py, spotR, 0, Math.PI * 2);
+                    targetCtx.fill();
+                });
+                targetCtx.restore();
+
+                throwsArr.forEach(t => {
+                    const px = cx + t.nx * R;
+                    const py = cy + t.ny * R;
+                    targetCtx.beginPath();
+                    targetCtx.arc(px, py, Math.max(1.8, R * 0.02), 0, Math.PI * 2);
+                    targetCtx.fillStyle = t.isBull ? '#fde047' : '#ffffff';
+                    targetCtx.fill();
+                });
+
+                const stats = analyzeThrows(throwsArr);
+                const mx = cx + stats.avgX * R;
+                const my = cy + stats.avgY * R;
+                const spreadR = Math.max(6, stats.stdDev * R);
+
+                targetCtx.beginPath();
+                targetCtx.arc(mx, my, spreadR, 0, Math.PI * 2);
+                targetCtx.strokeStyle = 'rgba(0, 243, 255, 0.75)';
+                targetCtx.lineWidth = 1.5;
+                targetCtx.setLineDash([4, 3]);
+                targetCtx.stroke();
+                targetCtx.setLineDash([]);
+
+                targetCtx.strokeStyle = '#fde047';
+                targetCtx.lineWidth = 1.8;
+                targetCtx.beginPath();
+                targetCtx.moveTo(mx - 7, my); targetCtx.lineTo(mx + 7, my);
+                targetCtx.moveTo(mx, my - 7); targetCtx.lineTo(mx, my + 7);
+                targetCtx.stroke();
+            }
+            targetCtx.restore();
+        }
+
+        function renderThrowHeatmap() {
+            const hmCanvas = document.getElementById('heatmapCanvas');
+            if (!hmCanvas) return;
+            const hctx = hmCanvas.getContext('2d');
+            const w = hmCanvas.width, h = hmCanvas.height;
+            hctx.clearRect(0, 0, w, h);
+
+            const skin = BOARD_SKINS[PersistentStats.selectedSkin] || BOARD_SKINS.CYBER_NEON;
+            const history = PersistentStats.throwHistory || [];
+            drawMiniBoardWithHeatmap(hctx, w / 2, h / 2, w * 0.45, history, skin);
+
+            const stats = analyzeThrows(history);
+            const rankEl = document.getElementById('heatmapRankBadge');
+            const countEl = document.getElementById('heatmapCountLabel');
+            const diagEl = document.getElementById('heatmapDiagnosis');
+            if (rankEl) {
+                rankEl.textContent = stats.rank === '-' ? '-' : `RANK ${stats.rank}`;
+                rankEl.className = `font-orbitron font-black ${stats.rankColor}`;
+            }
+            if (countEl) countEl.textContent = `${stats.count} / 50 DARTS`;
+            if (diagEl) diagEl.textContent = stats.diagnosis;
+        }
+
+        function resetThrowHistory() {
+            PersistentStats.throwHistory = [];
+            PersistentStats.save();
+            renderThrowHeatmap();
+            SoundEngine.playModeChange();
+            showToast('着弾ヒートマップ履歴をリセットしました');
+        }
+
+        // ==========================================
+        // サイバー・スコアカード PNG 画像生成（1200x630）
+        // ==========================================
+        let latestScoreCardDataUrl = '';
+        let latestScoreCardBlob = null;
+
+        function generateScoreCardPNG() {
+            const off = document.createElement('canvas');
+            off.width = 1200;
+            off.height = 630;
+            const c = off.getContext('2d');
+
+            // サイバー背景グラデーション
+            const bg = c.createLinearGradient(0, 0, 1200, 630);
+            bg.addColorStop(0, '#050816');
+            bg.addColorStop(0.55, '#0b1026');
+            bg.addColorStop(1, '#140826');
+            c.fillStyle = bg;
+            c.fillRect(0, 0, 1200, 630);
+
+            // 背景オーラ
+            const aura1 = c.createRadialGradient(260, 180, 20, 260, 180, 420);
+            aura1.addColorStop(0, 'rgba(0, 243, 255, 0.18)');
+            aura1.addColorStop(1, 'rgba(0, 243, 255, 0)');
+            c.fillStyle = aura1;
+            c.fillRect(0, 0, 1200, 630);
+
+            const aura2 = c.createRadialGradient(950, 340, 20, 950, 340, 380);
+            aura2.addColorStop(0, 'rgba(255, 0, 127, 0.16)');
+            aura2.addColorStop(1, 'rgba(255, 0, 127, 0)');
+            c.fillStyle = aura2;
+            c.fillRect(0, 0, 1200, 630);
+
+            // ネオングリッド＆スキャンライン
+            c.strokeStyle = 'rgba(0, 243, 255, 0.06)';
+            c.lineWidth = 1;
+            for (let x = 0; x < 1200; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 630); c.stroke(); }
+            for (let y = 0; y < 630; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(1200, y); c.stroke(); }
+
+            // 外枠＆コーナーブラケット
+            c.strokeStyle = 'rgba(0, 243, 255, 0.45)';
+            c.lineWidth = 3;
+            c.strokeRect(20, 20, 1160, 590);
+
+            c.strokeStyle = '#00f3ff';
+            c.lineWidth = 5;
+            const drawCorner = (x, y, dx, dy) => {
+                c.beginPath(); c.moveTo(x, y + dy); c.lineTo(x, y); c.lineTo(x + dx, y); c.stroke();
+            };
+            drawCorner(20, 20, 42, 42);
+            drawCorner(1180, 20, -42, 42);
+            drawCorner(20, 610, 42, -42);
+            drawCorner(1180, 610, -42, -42);
+
+            // 左パネル: ロゴ＆日付
+            c.font = '900 40px Orbitron, sans-serif';
+            c.fillStyle = '#00f3ff';
+            c.shadowColor = 'rgba(0, 243, 255, 0.8)';
+            c.shadowBlur = 16;
+            c.fillText('NEO DARTS RUSH', 58, 92);
+            c.shadowBlur = 0;
+
+            c.font = '700 18px Orbitron, sans-serif';
+            c.fillStyle = '#f472b6';
+            c.fillText(`VER 3.2.2  //  ${DailyMissionManager.getTodayKey()}`, 60, 124);
+
+            // モードバッジ
+            const modeText = document.getElementById('resultModeBadge')?.textContent || GameState.mode;
+            c.fillStyle = 'rgba(0, 243, 255, 0.16)';
+            c.strokeStyle = 'rgba(0, 243, 255, 0.6)';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.roundRect(58, 148, Math.min(460, c.measureText(modeText).width + 44), 38, 19);
+            c.fill();
+            c.stroke();
+            c.font = '800 18px Orbitron, sans-serif';
+            c.fillStyle = '#67e8f9';
+            c.fillText(modeText, 80, 173);
+
+            // 称号
+            c.font = '900 26px "Noto Sans JP", sans-serif';
+            c.fillStyle = '#fbbf24';
+            c.fillText(`称号：「${GameState.finalTitle || 'チャレンジャー'}」`, 58, 232);
+
+            // メインスコア＆レーティング
+            const scoreLabel = document.getElementById('resScoreLabel')?.textContent || 'TOTAL SCORE';
+            const scoreVal = document.getElementById('resScore')?.textContent || String(formatScore(GameState.score));
+            const ratingVal = document.getElementById('resRating')?.textContent || 'Rt.1 [C]';
+
+            c.font = '700 16px Orbitron, sans-serif';
+            c.fillStyle = '#94a3b8';
+            c.fillText(scoreLabel, 58, 275);
+
+            c.font = '900 76px Orbitron, sans-serif';
+            c.fillStyle = '#ffffff';
+            c.shadowColor = 'rgba(0, 243, 255, 0.85)';
+            c.shadowBlur = 22;
+            c.fillText(scoreVal, 56, 352);
+            c.shadowBlur = 0;
+
+            c.font = '800 32px Orbitron, sans-serif';
+            c.fillStyle = '#fbbf24';
+            c.fillText(ratingVal, 58, 404);
+
+            // 3つの戦績ボックス
+            const br = GameState.totalDartsThrown > 0 ? Math.round((GameState.bullCount / GameState.totalDartsThrown) * 100) : 0;
+            const statBoxes = [
+                { label: 'BULL HIT', value: `${GameState.bullCount} (${br}%)`, col: '#67e8f9' },
+                { label: 'MAX COMBO', value: `${GameState.maxCombo} CHAIN`, col: '#f472b6' },
+                { label: 'AWARDS', value: `${GameState.awardsEarned.length} HIT`, col: '#fcd34d' }
+            ];
+            statBoxes.forEach((b, idx) => {
+                const bx = 58 + idx * 215;
+                c.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                c.strokeStyle = 'rgba(51, 65, 85, 0.9)';
+                c.lineWidth = 2;
+                c.beginPath();
+                c.roundRect(bx, 430, 198, 78, 14);
+                c.fill();
+                c.stroke();
+                c.font = '700 13px Orbitron, sans-serif';
+                c.fillStyle = '#94a3b8';
+                c.fillText(b.label, bx + 16, 456);
+                c.font = '900 22px Orbitron, sans-serif';
+                c.fillStyle = b.col;
+                c.fillText(b.value, bx + 16, 490);
+            });
+
+            // 獲得アワードピル
+            const uniqueAwards = [...new Set(GameState.awardsEarned)].slice(0, 4);
+            let pillX = 58;
+            uniqueAwards.forEach(aw => {
+                c.font = '800 14px Orbitron, sans-serif';
+                const tw = c.measureText(aw).width + 24;
+                if (pillX + tw > 700) return;
+                c.fillStyle = 'rgba(245, 158, 11, 0.2)';
+                c.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+                c.lineWidth = 1.5;
+                c.beginPath();
+                c.roundRect(pillX, 522, tw, 30, 8);
+                c.fill();
+                c.stroke();
+                c.fillStyle = '#fde047';
+                c.fillText(aw, pillX + 12, 542);
+                pillX += tw + 10;
+            });
+
+            // 右パネル: この試合の着弾ミニ盤面
+            const skin = BOARD_SKINS[PersistentStats.selectedSkin] || BOARD_SKINS.CYBER_NEON;
+            const throwsToDraw = GameState.matchThrows.length > 0 ? GameState.matchThrows : PersistentStats.throwHistory;
+            drawMiniBoardWithHeatmap(c, 955, 290, 185, throwsToDraw, skin);
+
+            const hmStats = analyzeThrows(throwsToDraw);
+            c.textAlign = 'center';
+            c.font = '800 18px Orbitron, sans-serif';
+            c.fillStyle = '#67e8f9';
+            c.fillText(`MATCH THROWS: ${throwsToDraw.length}  //  GROUPING: ${hmStats.rank}`, 955, 518);
+            c.textAlign = 'left';
+
+            // フッターバー
+            c.fillStyle = 'rgba(2, 6, 23, 0.85)';
+            c.fillRect(22, 564, 1156, 44);
+            c.font = '700 16px Orbitron, sans-serif';
+            c.fillStyle = '#94a3b8';
+            c.fillText('PLAY NOW // kisaragiranka.github.io/NeoDartsRushGame/', 58, 592);
+            c.textAlign = 'right';
+            c.fillStyle = '#f472b6';
+            c.fillText('#ネオダーツラッシュ  #NeoDartsRush', 1142, 592);
+            c.textAlign = 'left';
+
+            latestScoreCardDataUrl = off.toDataURL('image/png');
+            off.toBlob(blob => { latestScoreCardBlob = blob; }, 'image/png');
+            return latestScoreCardDataUrl;
+        }
+
+        function isFileShareSupported() {
+            try {
+                if (!navigator.canShare || !navigator.share) return false;
+                const src = latestScoreCardBlob || new Blob(['x'], { type: 'image/png' });
+                const probe = new File([src], 'neo-darts-rush-scorecard.png', { type: 'image/png' });
+                return navigator.canShare({ files: [probe] });
+            } catch (e) { return false; }
+        }
+
+        function updateShareGuide() {
+            const supported = isFileShareSupported();
+            const badge = document.getElementById('shareSupportBadge');
+            const note = document.getElementById('shareSupportNote');
+            const s1 = document.getElementById('shareStep1');
+            const s2 = document.getElementById('shareStep2');
+            const s3 = document.getElementById('shareStep3');
+            const sub = document.getElementById('sharePrimarySub');
+            if (!badge || !s1 || !s2 || !s3) return supported;
+            if (supported) {
+                badge.textContent = '✓ この端末は画像付きシェア対応';
+                badge.className = 'text-[8px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+                if (note) note.textContent = 'この端末では、ボタンを押すとOSのシェアシートが開き、画像と投稿文をそのままXなどへ送れます。';
+                s1.textContent = '上の「画像付きでシェア（Xなど）」をタップする';
+                s2.textContent = 'シェアシートで X（または投稿したいSNS）を選ぶ';
+                s3.textContent = '画像と投稿文がセットされたら、そのまま投稿する';
+                if (sub) sub.textContent = 'タップでシェアシートが開きます ・ Xを選んで投稿';
+            } else {
+                badge.textContent = 'この端末はファイル共有に未対応';
+                badge.className = 'text-[8px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap bg-amber-500/20 text-amber-200 border-amber-400/50';
+                if (note) note.textContent = 'この端末・ブラウザでは画像を直接シェアできないため、PNGを保存してからXの投稿画面で添付する流れになります。';
+                s1.textContent = '上の「画像付きでシェア（Xなど）」を押すと PNGが保存される';
+                s2.textContent = 'Xの投稿画面を開いて、保存したPNGを添付する';
+                s3.textContent = '「投稿文をコピー」で文面を貼り付けて投稿する';
+                if (sub) sub.textContent = '押すとPNGを保存します ・ 次の手順が下に表示されます';
+            }
+            return supported;
+        }
+
+        function showShareNextSteps(mode) {
+            const box = document.getElementById('shareNextStepBox');
+            if (!box) return;
+            const title = document.getElementById('shareNextStepTitle');
+            const text = document.getElementById('shareNextStepText');
+            box.classList.remove('hidden');
+            if (mode === 'shared') {
+                if (title) title.textContent = 'シェアシートを開きました';
+                if (text) text.textContent = 'シェア先で投稿を完了してください。うまく送れなかった場合は、PNGを保存してXの投稿画面で添付する方法も使えます。';
+            } else {
+                if (title) title.textContent = 'PNGを保存しました — 次の手順';
+                if (text) text.textContent = '次は ①「投稿文をコピー」→ ②「Xの投稿画面を開く」→ ③保存したPNGを添付して投稿、の順で進めてください。この案内はこの画面に残ります。';
+            }
+            try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        }
+
+        function copyShareText() {
+            try {
+                const text = buildShareText(true);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(function(){ showToast('📋 投稿文をコピーしました！Xに貼り付けてください'); }).catch(function(){ copyResultText(); });
+                } else {
+                    copyResultText();
+                }
+            } catch (err) { showToast('コピーに失敗しました'); }
+        }
+
+        function openXComposeWithText() {
+            try {
+                const text = buildShareText(false);
+                const tweetUrl = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(GAME_PUBLIC_URL);
+                window.open(tweetUrl, '_blank', 'noopener,noreferrer');
+                showToast('Xの投稿画面を開きました。保存したPNGを添付してください');
+            } catch (err) { showToast('Xの投稿画面を開けませんでした'); }
+        }
+
+        function openScoreCardModal() {
+            const dataUrl = generateScoreCardPNG();
+            const img = document.getElementById('scoreCardPreviewImg');
+            if (img) img.src = dataUrl;
+            const nextBox = document.getElementById('shareNextStepBox');
+            if (nextBox) nextBox.classList.add('hidden');
+            document.getElementById('scoreCardModal').classList.remove('hidden');
+            // Blob生成は非同期のため少し待ってから対応判定を更新し、開いた直後にも即時判定する
+            updateShareGuide();
+            setTimeout(updateShareGuide, 350);
+            SoundEngine.playModeChange();
+        }
+
+        function closeScoreCardModal() {
+            document.getElementById('scoreCardModal').classList.add('hidden');
+        }
+
+        function downloadScoreCard(silent) {
+            if (!latestScoreCardDataUrl) generateScoreCardPNG();
+            const a = document.createElement('a');
+            a.href = latestScoreCardDataUrl;
+            a.download = `neo-darts-rush-${DailyMissionManager.getTodayKey()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            if (!silent) {
+                showToast('📥 スコアカード画像を保存しました！');
+                if (!isFileShareSupported()) showShareNextSteps('saved');
+            }
+        }
+
+        async function shareScoreCardImage() {
+            const supported = updateShareGuide();
+            try {
+                if (supported && latestScoreCardBlob && navigator.canShare) {
+                    const file = new File([latestScoreCardBlob], 'neo-darts-rush-scorecard.png', { type: 'image/png' });
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: 'NEO DARTS RUSH',
+                            text: buildShareText(false)
+                        });
+                        showShareNextSteps('shared');
+                        return;
+                    }
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+            // 未対応端末・PC: PNG保存 + モーダル内に次の手順を残す（トーストだけにしない）
+            downloadScoreCard(true);
+            showShareNextSteps('saved');
+            showToast('📥 PNGを保存しました。下の手順どおりXに添付してください');
         }
 
         function openStatsModal() {
@@ -4455,6 +5892,8 @@
             document.getElementById('statCheckoutClears').textContent = `${PersistentStats.checkoutClears || 0}回`;
             document.getElementById('statTotalBulls').textContent = `${PersistentStats.totalBulls || 0}回 / ${PersistentStats.totalAwards || 0}回`;
 
+            renderDailyMissions();
+            renderThrowHeatmap();
             renderTrailSelector();
             renderBgmSelector();
             renderSkinSelector();
@@ -4466,49 +5905,10 @@
             document.getElementById('statsModal').classList.add('hidden');
         }
 
-        // ==========================================
-        // 広告枠プレースホルダー自動非表示＆誤爆防止ヘルパー
-        // ==========================================
-        function setupAdSlotPlaceholders() {
-            const slotIds = ['ad-slot-start', 'ad-slot-result'];
-            slotIds.forEach(id => {
-                const slot = document.getElementById(id);
-                if (!slot) return;
-
-                if (id === 'ad-slot-start') {
-                    ['click', 'touchstart', 'touchend'].forEach(evtName => {
-                        slot.addEventListener(evtName, e => {
-                            e.stopPropagation();
-                        }, { passive: true });
-                    });
-                }
-
-                const checkAndHidePlaceholder = () => {
-                    const placeholder = slot.querySelector('.ad-placeholder');
-                    if (!placeholder) return;
-                    const hasAdElement = Array.from(slot.children).some(child => {
-                        if (child === placeholder) return false;
-                        const tag = child.tagName;
-                        if (['IFRAME', 'SCRIPT', 'INS', 'IMG', 'A'].includes(tag)) return true;
-                        return Boolean(child.querySelector && child.querySelector('iframe, script, ins, img, a'));
-                    });
-                    if (hasAdElement) {
-                        placeholder.style.display = 'none';
-                    }
-                };
-
-                checkAndHidePlaceholder();
-                const observer = new MutationObserver(() => {
-                    checkAndHidePlaceholder();
-                });
-                observer.observe(slot, { childList: true, subtree: true });
-            });
-        }
-
         function initApp() {
-            setupAdSlotPlaceholders();
             bindSplashEvents();
             PersistentStats.load();
+            maybeAutoShowTutorial();
             updateBgmButtonUI();
             const boardContainer = document.getElementById('boardContainer');
             if (boardContainer) {
@@ -4522,7 +5922,6 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            setupAdSlotPlaceholders();
             bindSplashEvents();
             resizeCanvas();
         });
